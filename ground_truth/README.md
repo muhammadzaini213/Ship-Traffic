@@ -14,8 +14,45 @@ Kolom `second_labeler` digunakan untuk pemeriksaan silang oleh pelabel kedua. Je
 
 ## Metode
 
-TODO: tuliskan prosedur manual labeling dan perangkat lunak yang digunakan.
+### Citra yang dilabeli
+
+Enam tanggal dipilih: lima tanggal laut normal yang memiliki kapal (2026-07-12, 2026-07-24, 2026-08-29, 2026-09-10, 2026-10-04) dan satu tanggal laut tenang (2026-12-03) sebagai pembanding. Citra yang dibuka adalah `data/raw/S1_YYYYMMDD_VV.tif` (sigma0 linear, EPSG:32750, piksel 10 m).
+
+### Alat dan cara pemindaian
+
+1. Jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
+2. Sebagai alternatif, buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
+3. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.
+4. Catat pusat objek pada koordinat `row` (baris) dan `col` (kolom) piksel. Satu objek dicatat satu baris.
+
+### Aturan keputusan
+
+- `kapal`: titik terang yang jelas, umumnya memanjang atau berbentuk badan kapal, dengan kontras tinggi terhadap laut sekitarnya. Jika tampak rangkaian terang dengan sidelobe, catat pusat badan kapal, bukan sidelobe.
+- `bukan_kapal`: titik laut acak yang tidak menunjukkan ciri kapal. Ambil sekitar 50–100 titik tersebar pada petak yang berbeda, termasuk laut terbuka, dekat daratan, dan dekat objek terang, supaya false alarm dapat dihitung.
+- `ragu`: dipakai jika objek terlalu kecil, terlalu dekat dengan objek lain, atau bentuknya tidak dapat dipastikan. Baris `ragu` diputuskan bersama setelah pemeriksaan silang; keputusan akhir ditulis pada kolom `label`.
+
+### Pemeriksaan silang dan resolusi perbedaan
+
+Pelabel kedua memeriksa setiap baris tanpa melihat label pertama, lalu mengisi `second_labeler`. Perbedaan diselesaikan dengan diskusi dan, bila perlu, melihat ulang petak pada perbesaran berbeda serta membandingkan polarisasi VH. Jika tetap tidak sepakat, objek diberi label `ragu` dan dikeluarkan dari perhitungan metrik utama; keputusan dan alasannya dicatat di log tim.
+
+### Format keluaran
+
+`ground_truth/ground_truth.csv` diisi dengan header yang sudah tersedia. Contoh baris:
+
+```csv
+id,date,row,col,label,labeler,second_labeler
+1,2026-08-29,692,1199,kapal,A,B
+2,2026-08-29,300,450,bukan_kapal,A,B
+```
+
+`id` unik dan berurutan. `date` memakai format `YYYY-MM-DD`. `labeler` dan `second_labeler` berisi inisial pelabel. Baris `ragu` yang belum diputuskan tidak dihapus, tetapi tidak dipakai pada evaluasi utama.
 
 ## Keterbatasan
 
-TODO: jelaskan ketidakpastian lokasi jangkar, objek kecil, gelombang laut, dan sumber kesalahan pelabelan.
+- Resolusi piksel 10 m membuat kapal kecil (di bawah sekitar 20–30 m) hanya tampak sebagai beberapa piksel atau bahkan satu piksel, sehingga mudah tertukar dengan noise laut.
+- Sidelobe, bayangan, dan *ghost* dari target kuat dapat muncul sebagai titik terang terpisah; pusat objek harus ditentukan secara konsisten agar pencocokan tidak bias.
+- Laut tenang menurunkan clutter sehingga ambang detektor menjadi lebih rendah; objek yang sama dapat terlihat berbeda antartanggal.
+- Kapal yang bergerak meninggalkan wake dan dapat terpecah menjadi beberapa komponen; aturan satu baris per kapal perlu disepakati saat pemeriksaan silang.
+- Posisi pusat objek bergantung pada interpretasi visual, sehingga toleransi pencocokan (misalnya 3–5 piksel) harus ditetapkan sebelum evaluasi.
+- Pelabelan manual tidak bebas dari kelelahan dan bias; karena itu pemeriksaan silang dan pencatatan `ragu` wajib dilakukan.
+- Kondisi atmosfer, sudut datang, dan arah kapal memengaruhi tampilan target; label hanya berlaku untuk tanggal dan scene yang dilabeli.

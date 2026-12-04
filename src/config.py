@@ -11,6 +11,14 @@ CALM_SEA_MEDIAN_DB = -20 # median laut VV di bawah ini = tanggal laut sangat ten
 SPECKLE_FILTER = "lee"   # filter speckle terpilih dari perbandingan Lee vs median
 SPECKLE_SIZE = 7         # ukuran jendela filter terpilih (piksel)
 
+# Segmentasi (notebook 03)
+CFAR_GUARD_SIZE_PX = 10  # radius guard -> kotak 21 x 21 px
+CFAR_WINDOW_SIZE_PX = 42 # radius training -> kotak 85 x 85 px
+CFAR_PFA = 1e-6          # target false alarm awal
+CFAR_ENL = 3.7           # ENL clutter laut hasil estimasi tahap 2
+OTSU_BINS = 256          # jumlah bin histogram Otsu
+MIN_OBJECT_PX = 5        # ukuran minimum komponen setelah morfologi
+
 DATA_DIR = "TODO_DRIVE_DATA_FOLDER"  # dipakai saat dijalankan di Google Colab
 RAW_DATA_DIR = "data/raw"
 PROCESSED_DATA_DIR = "data/processed"
