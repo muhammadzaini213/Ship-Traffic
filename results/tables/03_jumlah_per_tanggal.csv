@@ -1,0 +1,13 @@
+tanggal,jumlah_kapal,laut_sangat_tenang
+2026-07-12,2,False
+2026-07-24,3,False
+2026-08-05,0,False
+2026-08-17,1,False
+2026-08-29,6,False
+2026-09-10,4,False
+2026-09-22,1,False
+2026-10-04,5,False
+2026-10-16,8,False
+2026-11-09,0,True
+2026-11-21,9,True
+2026-12-03,53,True
