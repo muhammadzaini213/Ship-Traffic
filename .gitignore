@@ -1,5 +1,6 @@
 data/raw/*.tif
 data/processed/
+results/labeling/
 .ipynb_checkpoints/
 **/.ipynb_checkpoints/
 __pycache__/
