@@ -1,0 +1,6 @@
+tanggal,baris,kolom,VV_puncak_dB,VV_latar_dB,VV_kontras_dB,VV_luas_px,VV_puncak_nol,VH_puncak_dB,VH_latar_dB,VH_kontras_dB,VH_luas_px,VH_puncak_nol,luas_valid
+2026-07-12,1148,1772,16.7,-18.1,34.8,64,False,-12.2,-32.0,19.8,160,False,True
+2026-07-12,919,429,5.5,-21.6,27.1,19,False,-5.1,-31.2,26.1,20,False,True
+2026-07-12,952,416,2.4,-21.8,24.2,33,False,-11.1,-31.1,20.0,41,False,True
+2026-07-12,1036,311,2.3,-21.1,23.3,60,False,-9.0,-31.3,22.3,81,False,True
+2026-07-12,1212,1778,-4.6,-18.0,13.5,11,False,-12.0,-31.9,19.9,38,False,True

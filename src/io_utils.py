@@ -31,6 +31,25 @@ def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any) -> None
         dst.write(array, 1)
 
 
+def list_scene_dates(raw_dir: str) -> list:
+    """Mengembalikan daftar tanggal (YYYYMMDD) dari berkas S1_YYYYMMDD_VV.tif, terurut."""
+    return sorted(p.name.split("_")[1] for p in Path(raw_dir).glob("S1_*_VV.tif"))
+
+
+def load_stack(raw_dir: str, pol: str = "VV", dates: list = None) -> Tuple[np.ndarray, list, Any, Any]:
+    """Memuat seluruh tanggal satu polarisasi sebagai array (n_tanggal, tinggi, lebar).
+
+    Nilai yang dikembalikan adalah sigma0 linear apa adanya (float32).
+    Output: (stack, dates, transform, crs).
+    """
+    dates = dates or list_scene_dates(raw_dir)
+    arrays, transform, crs = [], None, None
+    for d in dates:
+        arr, transform, crs = read_geotiff(str(Path(raw_dir) / f"S1_{d}_{pol}.tif"))
+        arrays.append(arr.astype(np.float32))
+    return np.stack(arrays), dates, transform, crs
+
+
 def load_aoi(path: str):
     """Memuat GeoJSON AOI dengan GeoPandas."""
     import geopandas as gpd
