@@ -26,10 +26,11 @@ TODO: daftarkan sekurang-kurangnya tiga tanggal Sentinel-1 dalam format `YYYY-MM
 6. Evaluasi: mencocokkan deteksi dengan kebenaran dasar dan menghitung metrik deteksi.
 7. Visualisasi: menyusun peta, grafik distribusi ukuran, dan analisis kegagalan.
 
-## 6. Pembagian Peran Dua Orang
+## 6. Pembagian Peran (Kelompok 9B)
 
-- TODO_NAMA_ANGGOTA_1: TODO_PERAN_1
-- TODO_NAMA_ANGGOTA_2: TODO_PERAN_2
+- Muhammad Athif Azzaky (11231052): TODO_PERAN_1
+- Muhammad Zaini (11241064): TODO_PERAN_2
+- Terrano Jazil Fadiatmoko (11241082): TODO_PERAN_3
 
 ## 7. Rencana Kebenaran Dasar
 
