@@ -15,10 +15,10 @@ id,date,row,col,label,labeler,second_labeler,label_awal
 14,2026-09-10,1821,39,kapal,Muhammad Zaini,,
 15,2026-10-04,116,540,kapal,Muhammad Zaini,,
 16,2026-10-04,248,1670,kapal,Muhammad Zaini,,
-17,2026-10-04,260,1641,bukan_kapal,Muhammad Zaini,,
+17,2026-10-04,260,1641,ragu,Muhammad Zaini,Muhammad Zaini (cek ulang),bukan_kapal
 18,2026-10-04,573,445,kapal,Muhammad Zaini,,
 19,2026-10-04,1540,1270,bukan_kapal,Muhammad Zaini,,
-20,2026-12-03,1001,1073,kapal,Muhammad Zaini,,
+20,2026-12-03,1001,1073,ragu,Muhammad Zaini,Muhammad Zaini (cek ulang),kapal
 21,2026-12-03,993,1661,kapal,Muhammad Zaini,,
 22,2026-12-03,976,1684,kapal,Muhammad Zaini,,
 23,2026-12-03,1464,973,kapal,Muhammad Zaini,,
