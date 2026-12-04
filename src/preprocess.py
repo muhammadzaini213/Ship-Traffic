@@ -44,17 +44,55 @@ def contrast_stretch(array: np.ndarray, low_pct: float = 2.0, high_pct: float = 
     return np.clip(stretched, 0.0, 1.0)
 
 
-def lee_filter(array: np.ndarray, size: int = 7) -> np.ndarray:
-    """Pembungkus tipis Lee filter; parameter size adalah ukuran jendela piksel."""
+def estimate_enl(array: np.ndarray, mask: np.ndarray = None, block: int = 50) -> float:
+    """Estimasi Equivalent Number of Looks (ENL = mean^2 / var) pada blok laut homogen.
+
+    Citra dibagi menjadi blok block x block piksel; hanya blok yang seluruhnya True pada
+    mask yang dihitung. Median ENL antarblok dikembalikan agar tahan terhadap blok
+    yang berisi target atau variasi angin.
+    """
+    if mask is None:
+        mask = np.isfinite(array)
+    h, w = array.shape
+    values = []
+    for r in range(0, h - block + 1, block):
+        for c in range(0, w - block + 1, block):
+            if mask[r:r + block, c:c + block].all():
+                x = array[r:r + block, c:c + block]
+                var = x.var()
+                if var > 0:
+                    values.append(x.mean() ** 2 / var)
+    return float(np.median(values)) if values else float("nan")
+
+
+def lee_filter(array: np.ndarray, size: int = 7, enl: float = None) -> np.ndarray:
+    """Lee filter (Lee, 1980) untuk citra intensitas SAR skala linear.
+
+    out = mean + w * (pixel - mean), dengan w = 1 - Cu^2 / Ci^2 dibatasi ke [0, 1].
+    Cu^2 = 1 / ENL adalah variasi speckle; Ci^2 = var_lokal / mean_lokal^2 adalah
+    variasi lokal. Di laut homogen (Ci ~ Cu) w ~ 0 sehingga piksel dihaluskan; di
+    sekitar target (Ci >> Cu) w ~ 1 sehingga nilai asli dipertahankan.
+    Parameter size adalah ukuran jendela (piksel); enl diestimasi dari citra bila None.
+    """
     from scipy.ndimage import uniform_filter
 
+    array = array.astype(np.float64)
+    if enl is None:
+        enl = estimate_enl(array)
     mean = uniform_filter(array, size=size)
     mean_sq = uniform_filter(array * array, size=size)
     variance = np.maximum(mean_sq - mean * mean, 0.0)
-    overall = np.nanmean(variance)
-    noise_variance = max(overall, np.finfo(float).eps)
-    weight = variance / (variance + noise_variance)
-    return mean + weight * (array - mean)
+    cu2 = 1.0 / enl
+    ci2 = variance / np.maximum(mean * mean, 1e-20)
+    weight = np.clip(1.0 - cu2 / np.maximum(ci2, 1e-20), 0.0, 1.0)
+    return (mean + weight * (array - mean)).astype(np.float32)
+
+
+def edge_mask(shape: Tuple[int, int], width: int) -> np.ndarray:
+    """Mask True untuk piksel yang berjarak >= width dari tepi citra."""
+    mask = np.zeros(shape, dtype=bool)
+    mask[width:shape[0] - width, width:shape[1] - width] = True
+    return mask
 
 
 def median_filter(array: np.ndarray, size: int = 7) -> np.ndarray:
