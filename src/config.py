@@ -21,6 +21,16 @@ MIN_OBJECT_PX = 5        # ukuran minimum komponen setelah morfologi
 CFAR_ZERO_AS_NAN = True  # piksel 0 (di bawah noise floor) dikeluarkan dari estimasi latar CFAR
 CLOSING_RADIUS_PX = 1    # closing disk(1): menyatukan fragmen kapal tanpa menggabungkan kapal berbeda
 
+# Fitur (notebook 04)
+GLCM_LEVELS = 32         # tingkat keabuan GLCM (kuantisasi -30..+5 dB)
+GLCM_CHIP_RADIUS_PX = 10 # potongan 21 x 21 px di sekitar centroid objek
+VH_CONFIRM_PFA = CFAR_PFA  # konfirmasi VH: puncak VH harus lolos ambang CFAR Gamma yang sama (Pfa, ENL)
+
+# Evaluasi (notebook 05)
+MATCH_TOL_PX = 10        # toleransi pencocokan titik GT - centroid deteksi (100 m)
+DENSITY_CELL_PX = 200    # sel density map 2 x 2 km
+DENSITY_SIGMA_PX = 100   # sigma kernel Gaussian peta kerapatan halus (1 km)
+
 DATA_DIR = "TODO_DRIVE_DATA_FOLDER"  # dipakai saat dijalankan di Google Colab
 RAW_DATA_DIR = "data/raw"
 PROCESSED_DATA_DIR = "data/processed"

@@ -1,0 +1,49 @@
+tahap,ragu_sebagai_kapal,laut_sangat_tenang,tanggal,deteksi,TP,FP,FN,TN,abaikan_ragu
+A. Otsu,False,False,2026-07-12,6734,1,6733,1,16,0
+A. Otsu,True,False,2026-07-12,6734,1,6733,1,16,0
+B. CFAR mentah,False,False,2026-07-12,37,2,35,0,20,0
+B. CFAR mentah,True,False,2026-07-12,37,2,35,0,20,0
+C. CFAR + morfologi,False,False,2026-07-12,2,2,0,0,20,0
+C. CFAR + morfologi,True,False,2026-07-12,2,2,0,0,20,0
+D. C + konfirmasi VH,False,False,2026-07-12,2,2,0,0,20,0
+D. C + konfirmasi VH,True,False,2026-07-12,2,2,0,0,20,0
+A. Otsu,False,False,2026-07-24,8767,1,8766,2,9,0
+A. Otsu,True,False,2026-07-24,8767,1,8766,2,9,0
+B. CFAR mentah,False,False,2026-07-24,17,3,14,0,20,0
+B. CFAR mentah,True,False,2026-07-24,17,3,14,0,20,0
+C. CFAR + morfologi,False,False,2026-07-24,3,3,0,0,20,0
+C. CFAR + morfologi,True,False,2026-07-24,3,3,0,0,20,0
+D. C + konfirmasi VH,False,False,2026-07-24,3,3,0,0,20,0
+D. C + konfirmasi VH,True,False,2026-07-24,3,3,0,0,20,0
+A. Otsu,False,False,2026-08-29,7538,1,7537,4,17,0
+A. Otsu,True,False,2026-08-29,7538,1,7537,4,17,0
+B. CFAR mentah,False,False,2026-08-29,37,5,32,0,20,0
+B. CFAR mentah,True,False,2026-08-29,37,5,32,0,20,0
+C. CFAR + morfologi,False,False,2026-08-29,6,5,1,0,20,0
+C. CFAR + morfologi,True,False,2026-08-29,6,5,1,0,20,0
+D. C + konfirmasi VH,False,False,2026-08-29,6,5,1,0,20,0
+D. C + konfirmasi VH,True,False,2026-08-29,6,5,1,0,20,0
+A. Otsu,False,False,2026-09-10,9183,1,9181,1,11,1
+A. Otsu,True,False,2026-09-10,9183,2,9181,1,11,0
+B. CFAR mentah,False,False,2026-09-10,19,2,15,0,20,2
+B. CFAR mentah,True,False,2026-09-10,19,3,15,0,20,1
+C. CFAR + morfologi,False,False,2026-09-10,4,2,0,0,20,2
+C. CFAR + morfologi,True,False,2026-09-10,4,3,0,0,20,1
+D. C + konfirmasi VH,False,False,2026-09-10,4,2,0,0,20,2
+D. C + konfirmasi VH,True,False,2026-09-10,4,3,0,0,20,1
+A. Otsu,False,False,2026-10-04,5186,1,5184,2,15,1
+A. Otsu,True,False,2026-10-04,5186,2,5184,2,15,0
+B. CFAR mentah,False,False,2026-10-04,21,3,17,0,20,1
+B. CFAR mentah,True,False,2026-10-04,21,4,17,0,20,0
+C. CFAR + morfologi,False,False,2026-10-04,5,3,1,0,20,1
+C. CFAR + morfologi,True,False,2026-10-04,5,4,1,0,20,0
+D. C + konfirmasi VH,False,False,2026-10-04,4,3,0,0,21,1
+D. C + konfirmasi VH,True,False,2026-10-04,4,4,0,0,21,0
+A. Otsu,False,True,2026-12-03,22763,0,22763,4,15,0
+A. Otsu,True,True,2026-12-03,22763,0,22763,5,15,0
+B. CFAR mentah,False,True,2026-12-03,847,4,842,0,21,1
+B. CFAR mentah,True,True,2026-12-03,847,5,842,0,21,0
+C. CFAR + morfologi,False,True,2026-12-03,53,3,49,1,21,1
+C. CFAR + morfologi,True,True,2026-12-03,53,4,49,1,21,0
+D. C + konfirmasi VH,False,True,2026-12-03,3,3,0,1,22,0
+D. C + konfirmasi VH,True,True,2026-12-03,3,3,0,2,22,0
