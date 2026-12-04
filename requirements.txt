@@ -8,3 +8,5 @@ pandas>=2.0
 geopandas>=0.13
 shapely>=2.0
 jupyter>=1.0
+requests>=2.31
+pyproj>=3.6

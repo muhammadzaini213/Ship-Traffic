@@ -1,0 +1,49 @@
+{
+  "type": "FeatureCollection",
+  "name": "aoi_masalembo",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Koridor Masalembo",
+        "size_km": 20.0,
+        "center_lon": 114.43,
+        "center_lat": -5.55,
+        "utm_epsg": 32750,
+        "utm_bbox": [
+          205260.0,
+          9375920.0,
+          225260.0,
+          9395920.0
+        ]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.339392,
+              -5.639977
+            ],
+            [
+              114.519812,
+              -5.640774
+            ],
+            [
+              114.520568,
+              -5.460016
+            ],
+            [
+              114.340202,
+              -5.459244
+            ],
+            [
+              114.339392,
+              -5.639977
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
