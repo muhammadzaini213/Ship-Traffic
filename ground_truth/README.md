@@ -9,6 +9,7 @@ Lakukan pelabelan manual untuk sekitar 100–200 objek kapal pada citra yang dip
 - `label`
 - `labeler`
 - `second_labeler`
+- `label_awal` (diisi otomatis oleh alat labeling bila pemeriksa mengubah label pelabel pertama)
 
 Kolom `second_labeler` digunakan untuk pemeriksaan silang oleh pelabel kedua. Jelaskan di proposal atau dokumen ini: aturan batas objek, sumber citra yang dilabeli, proses resolusi perbedaan, dan pembatasan interpretasi visual.
 
@@ -20,10 +21,17 @@ Enam tanggal dipilih: lima tanggal laut normal yang memiliki kapal (2026-07-12, 
 
 ### Alat dan cara pemindaian
 
-1. Jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
-2. Sebagai alternatif, buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
-3. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.
-4. Catat pusat objek pada koordinat `row` (baris) dan `col` (kolom) piksel. Satu objek dicatat satu baris.
+1. **Alat utama:** jalankan `python scripts/labeling_server.py --labeler "Nama"` lalu buka `http://127.0.0.1:8765`.
+   Alat ini menampilkan citra per petak 400 × 400 px (grid 5 × 5) dengan tepi konteks 24 px, rentang tampilan
+   median−6 s.d. median+14 dB per tanggal, dan menyimpan setiap klik langsung ke `ground_truth/ground_truth.csv`.
+   Petak yang sudah dipindai dicatat di `ground_truth/labeling_progress.json`. Tombol: `1` kapal, `2` bukan_kapal,
+   `3` ragu, `N`/`→` petak berikutnya (menandai petak selesai), `Z` undo, `R` 10 titik laut acak, Shift+klik hapus.
+   Titik kapal/ragu otomatis digeser ke piksel paling terang dalam radius 3 px agar pusat objek konsisten.
+   Hasil CFAR sengaja tidak ditampilkan.
+2. Alternatif tanpa server: jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
+3. Alternatif lain: buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
+4. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.
+5. Catat pusat objek pada koordinat `row` (baris) dan `col` (kolom) piksel. Satu objek dicatat satu baris.
 
 ### Aturan keputusan
 
@@ -33,16 +41,20 @@ Enam tanggal dipilih: lima tanggal laut normal yang memiliki kapal (2026-07-12, 
 
 ### Pemeriksaan silang dan resolusi perbedaan
 
-Pelabel kedua memeriksa setiap baris tanpa melihat label pertama, lalu mengisi `second_labeler`. Perbedaan diselesaikan dengan diskusi dan, bila perlu, melihat ulang petak pada perbesaran berbeda serta membandingkan polarisasi VH. Jika tetap tidak sepakat, objek diberi label `ragu` dan dikeluarkan dari perhitungan metrik utama; keputusan dan alasannya dicatat di log tim.
+Pelabel kedua memeriksa setiap baris tanpa melihat label pertama, lalu mengisi `second_labeler`.
+Dengan alat labeling, pemeriksaan buta dilakukan dengan menjalankan alat memakai berkas terpisah
+(`--csv ground_truth/ground_truth_pelabel2.csv --progress ground_truth/labeling_progress_pelabel2.json`), lalu kedua
+berkas dibandingkan. Mode `--review` (pemeriksa melihat dan mengubah label pertama; perubahan tercatat di `label_awal`)
+lebih cepat tetapi **tidak buta**; bila mode ini dipakai, sebutkan sebagai keterbatasan. Perbedaan diselesaikan dengan diskusi dan, bila perlu, melihat ulang petak pada perbesaran berbeda serta membandingkan polarisasi VH. Jika tetap tidak sepakat, objek diberi label `ragu` dan dikeluarkan dari perhitungan metrik utama; keputusan dan alasannya dicatat di log tim.
 
 ### Format keluaran
 
 `ground_truth/ground_truth.csv` diisi dengan header yang sudah tersedia. Contoh baris:
 
 ```csv
-id,date,row,col,label,labeler,second_labeler
-1,2026-08-29,692,1199,kapal,A,B
-2,2026-08-29,300,450,bukan_kapal,A,B
+id,date,row,col,label,labeler,second_labeler,label_awal
+1,2026-08-29,692,1199,kapal,A,B,
+2,2026-08-29,300,450,bukan_kapal,A,B,
 ```
 
 `id` unik dan berurutan. `date` memakai format `YYYY-MM-DD`. `labeler` dan `second_labeler` berisi inisial pelabel. Baris `ragu` yang belum diputuskan tidak dihapus, tetapi tidak dipakai pada evaluasi utama.
