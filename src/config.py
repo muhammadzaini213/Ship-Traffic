@@ -18,6 +18,8 @@ CFAR_PFA = 1e-6          # target false alarm awal
 CFAR_ENL = 3.7           # ENL clutter laut hasil estimasi tahap 2
 OTSU_BINS = 256          # jumlah bin histogram Otsu
 MIN_OBJECT_PX = 5        # ukuran minimum komponen setelah morfologi
+CFAR_ZERO_AS_NAN = True  # piksel 0 (di bawah noise floor) dikeluarkan dari estimasi latar CFAR
+CLOSING_RADIUS_PX = 1    # closing disk(1): menyatukan fragmen kapal tanpa menggabungkan kapal berbeda
 
 DATA_DIR = "TODO_DRIVE_DATA_FOLDER"  # dipakai saat dijalankan di Google Colab
 RAW_DATA_DIR = "data/raw"

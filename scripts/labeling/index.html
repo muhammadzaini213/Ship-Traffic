@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Labeling Kapal Sentinel-1</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2e333b; --text:#e6e8eb; --muted:#9aa1ab;
+          --kapal:#ff4d4d; --bukan:#33c3ff; --ragu:#ffd23f; --ok:#5ad17a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; display:flex; height:100vh; }
+  #view { flex:1; display:flex; align-items:center; justify-content:center; overflow:auto; }
+  canvas#c { image-rendering: pixelated; cursor: crosshair; background:#000; }
+  #side { width:330px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow-y:auto; }
+  h1 { font-size:15px; margin:0 0 2px; } .muted { color:var(--muted); font-size:12px; }
+  .sec { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .sec h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
+  select, button { font:inherit; color:var(--text); background:#272b33; border:1px solid var(--line); border-radius:6px; padding:5px 9px; }
+  button { cursor:pointer; } button:hover { border-color:#4a515c; }
+  .modes { display:flex; gap:6px; } .modes button { flex:1; }
+  .modes button.on { outline:2px solid currentColor; }
+  #grid { display:grid; gap:3px; margin-top:6px; }
+  #grid div { aspect-ratio:1; border:1px solid var(--line); border-radius:3px; font-size:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); }
+  #grid div.done { background:#20402a; color:var(--ok); } #grid div.cur { outline:2px solid #fff; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:4px 0; }
+  input[type=range] { width:150px; }
+  kbd { background:#272b33; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td { padding:2px 0; } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  #status { font-size:12px; } .warn { color:#ffb347; }
+  ul { padding-left:18px; margin:6px 0; } li { margin:2px 0; }
+</style>
+</head>
+<body>
+<div id="view"><canvas id="c"></canvas></div>
+<div id="side">
+  <h1>Labeling Kapal Sentinel-1 VV</h1>
+  <div class="muted" id="who"></div>
+
+  <div class="sec">
+    <h2>Tanggal &amp; petak</h2>
+    <div class="row"><select id="date"></select><span id="tileinfo" class="muted"></span></div>
+    <div id="grid"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="prev">← Sebelumnya</button><button id="next">Berikutnya →</button>
+    </div>
+    <div class="muted" id="scaninfo"></div>
+  </div>
+
+  <div class="sec">
+    <h2>Label (klik citra)</h2>
+    <div class="modes">
+      <button data-l="kapal" style="color:var(--kapal)">1 kapal</button>
+      <button data-l="bukan_kapal" style="color:var(--bukan)">2 bukan</button>
+      <button data-l="ragu" style="color:var(--ragu)">3 ragu</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="rand">+10 titik laut acak</button><button id="undo">Undo (Z)</button>
+    </div>
+    <div class="row" id="reviewrow" style="display:none"><button id="agree">Setujui semua titik petak ini (A)</button></div>
+  </div>
+
+  <div class="sec">
+    <h2>Tampilan</h2>
+    <div class="row"><span>Kecerahan</span><input type="range" id="bri" min="50" max="250" value="100"></div>
+    <div class="row"><span>Kontras</span><input type="range" id="con" min="50" max="300" value="100"></div>
+    <div class="row"><span>Zoom</span><select id="zoom"><option value="fit" selected>pas layar</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+  </div>
+
+  <div class="sec">
+    <h2>Jumlah titik</h2>
+    <table id="counts"></table>
+    <div id="status" class="muted" style="margin-top:6px"></div>
+  </div>
+
+  <div class="sec">
+    <h2>Petunjuk</h2>
+    <ul class="muted">
+      <li>Pindai petak demi petak; petak ditandai selesai saat Anda menekan <kbd>N</kbd>/<kbd>→</kbd>.</li>
+      <li>Klik = titik baru dengan label aktif. Titik kapal/ragu otomatis digeser ke piksel paling terang dalam radius 3 px.</li>
+      <li>Klik titik yang ada = ganti ke label aktif. <kbd>Shift</kbd>+klik atau klik kanan = hapus.</li>
+      <li>Mode pemeriksa: klik titik = ganti label berputar; <kbd>A</kbd> = setujui semua titik di petak.</li>
+      <li>Garis putus kuning = batas petak; area gelap bergaris = tepi AOI yang tidak dianalisis.</li>
+      <li>Titik laut acak tetap diperiksa mata: hapus bila ternyata mengenai objek.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const S = { cfg:null, points:[], progress:{}, date:null, tile:0, mode:"kapal", undo:[], img:{}, pix:{}, saveT:null };
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const COLORS = { kapal:"#ff4d4d", bukan_kapal:"#33c3ff", ragu:"#ffd23f" };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+const ncols = () => Math.ceil(S.cfg.width / S.cfg.tile), nrows = () => Math.ceil(S.cfg.height / S.cfg.tile);
+const progKey = () => (S.cfg.review ? "review:" : "") + S.cfg.labeler;
+const scanned = () => ((S.progress[progKey()] || {})[S.date] || []);
+const zoom = () => {
+  const z = $("zoom").value;
+  if (z !== "fit") return +z;
+  const v = document.getElementById("view"), n = S.cfg.tile + 2 * S.cfg.margin;
+  return Math.max(0.5, Math.min(v.clientWidth - 16, v.clientHeight - 16) / n);
+};
+
+function tileOrigin(t) { const c = S.cfg.tile; return [Math.floor(t / ncols()) * c, (t % ncols()) * c]; } // [row, col]
+function viewRect() {
+  const [r0, c0] = tileOrigin(S.tile), m = S.cfg.margin, t = S.cfg.tile;
+  return { r: r0 - m, c: c0 - m, h: Math.min(t, S.cfg.height - r0) + 2 * m, w: Math.min(t, S.cfg.width - c0) + 2 * m, r0, c0 };
+}
+
+async function loadImage(date) {
+  if (S.img[date]) return;
+  const im = new Image(); im.src = `/img/${date}.png`;
+  await im.decode();
+  const off = document.createElement("canvas"); off.width = im.width; off.height = im.height;
+  const octx = off.getContext("2d"); octx.drawImage(im, 0, 0);
+  S.img[date] = im; S.pix[date] = octx.getImageData(0, 0, im.width, im.height).data;
+}
+
+function draw() {
+  const v = viewRect(), z = zoom(), im = S.img[S.date];
+  cv.width = v.w * z; cv.height = v.h * z;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.filter = `brightness(${$("bri").value / 100}) contrast(${$("con").value / 100})`;
+  ctx.drawImage(im, v.c, v.r, v.w, v.h, 0, 0, v.w * z, v.h * z);
+  ctx.filter = "none";
+  // tepi AOI (tidak dianalisis)
+  const e = S.cfg.edge, H = S.cfg.height, W = S.cfg.width;
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  const sx = c => (c - v.c) * z, sy = r => (r - v.r) * z;
+  [[0, 0, H, e], [0, W - e, H, e], [0, 0, e, W], [H - e, 0, e, W]].forEach(([r, c, h, w]) => ctx.fillRect(sx(c), sy(r), w * z, h * z));
+  // batas petak
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = "rgba(255,210,63,0.8)"; ctx.lineWidth = 1;
+  ctx.strokeRect(sx(v.c0) + .5, sy(v.r0) + .5, Math.min(S.cfg.tile, W - v.c0) * z, Math.min(S.cfg.tile, H - v.r0) * z);
+  ctx.setLineDash([]);
+  // titik
+  for (const p of S.points) {
+    if (p.date !== dateLabel() || p.row < v.r || p.row >= v.r + v.h || p.col < v.c || p.col >= v.c + v.w) continue;
+    const x = sx(p.col + .5), y = sy(p.row + .5), rr = 7 + z * 2;
+    ctx.strokeStyle = COLORS[p.label]; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (p.label === "kapal") ctx.arc(x, y, rr, 0, 2 * Math.PI);
+    else if (p.label === "bukan_kapal") ctx.rect(x - rr * .75, y - rr * .75, rr * 1.5, rr * 1.5);
+    else { ctx.moveTo(x, y - rr); ctx.lineTo(x + rr, y + rr * .8); ctx.lineTo(x - rr, y + rr * .8); ctx.closePath(); }
+    ctx.stroke();
+    if (p.label_awal) { ctx.strokeStyle = "#ff5cf0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rr + 4, 0, 2 * Math.PI); ctx.stroke(); }
+    if (p.second_labeler) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + rr, y - rr, 2.5, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  renderSide();
+}
+
+const dateLabel = () => `${S.date.slice(0,4)}-${S.date.slice(4,6)}-${S.date.slice(6)}`;
+
+function renderSide() {
+  $("tileinfo").textContent = `petak ${S.tile + 1}/${ncols() * nrows()}`;
+  const g = $("grid"); g.style.gridTemplateColumns = `repeat(${ncols()}, 1fr)`; g.innerHTML = "";
+  const done = new Set(scanned());
+  for (let t = 0; t < ncols() * nrows(); t++) {
+    const d = document.createElement("div"); d.textContent = t + 1;
+    if (done.has(t)) d.className = "done";
+    if (t === S.tile) d.classList.add("cur");
+    d.onclick = () => goTile(t, false); g.appendChild(d);
+  }
+  $("scaninfo").textContent = `${done.size} dari ${ncols() * nrows()} petak tanggal ini sudah dipindai`;
+  document.querySelectorAll(".modes button").forEach(b => b.classList.toggle("on", b.dataset.l === S.mode));
+  const cnt = (f) => S.points.filter(f).length, dl = dateLabel();
+  const rows = [["kapal (tanggal ini)", cnt(p => p.date === dl && p.label === "kapal")],
+                ["bukan_kapal (tanggal ini)", cnt(p => p.date === dl && p.label === "bukan_kapal")],
+                ["ragu (tanggal ini)", cnt(p => p.date === dl && p.label === "ragu")],
+                ["total semua tanggal", S.points.length],
+                ["sudah diperiksa silang", cnt(p => p.second_labeler)]];
+  $("counts").innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+}
+
+function scheduleSave() {
+  $("status").textContent = "menyimpan…"; $("status").className = "muted";
+  clearTimeout(S.saveT);
+  S.saveT = setTimeout(async () => {
+    try { const r = await api("/api/points", S.points); $("status").textContent = `tersimpan (${r.saved} titik)`; }
+    catch (e) { $("status").textContent = "GAGAL menyimpan: " + e.message; $("status").className = "warn"; }
+  }, 300);
+}
+async function saveProgress() { try { await api("/api/progress", S.progress); } catch (e) { $("status").textContent = "GAGAL simpan progres"; } }
+
+function markScanned() {
+  const k = progKey(); S.progress[k] = S.progress[k] || {};
+  const arr = new Set(S.progress[k][S.date] || []); arr.add(S.tile);
+  S.progress[k][S.date] = [...arr].sort((a, b) => a - b); saveProgress();
+}
+function goTile(t, mark) {
+  if (mark) markScanned();
+  S.tile = Math.max(0, Math.min(ncols() * nrows() - 1, t)); draw();
+}
+
+const nextId = () => S.points.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+function snap(row, col) {
+  const px = S.pix[S.date], W = S.cfg.width, H = S.cfg.height; let best = [row, col], bv = -1;
+  for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) {
+    const r = row + dr, c = col + dc;
+    if (r < 0 || c < 0 || r >= H || c >= W || dr * dr + dc * dc > 9) continue;
+    const v = px[(r * W + c) * 4]; if (v > bv) { bv = v; best = [r, c]; }
+  }
+  return best;
+}
+function hit(x, y) {
+  const v = viewRect(), z = zoom(); let best = null, bd = 10 + z * 2;
+  for (const p of S.points) {
+    if (p.date !== dateLabel()) continue;
+    const d = Math.hypot((p.col + .5 - v.c) * z - x, (p.row + .5 - v.r) * z - y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+function addPoint(row, col, label) {
+  const p = { id: nextId(), date: dateLabel(), row, col, label, labeler: S.cfg.labeler, second_labeler: "", label_awal: "" };
+  S.points.push(p); S.undo.push({ type: "add", id: p.id }); return p;
+}
+
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("mousedown", e => {
+  const rect = cv.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const v = viewRect(), z = zoom();
+  const row = Math.floor(v.r + y / z), col = Math.floor(v.c + x / z);
+  const p = hit(x, y);
+  if (p && (e.button === 2 || e.shiftKey)) {
+    S.points = S.points.filter(q => q !== p); S.undo.push({ type: "del", p });
+  } else if (p && S.cfg.review) {
+    const order = ["kapal", "bukan_kapal", "ragu"], before = { ...p };
+    p.label = order[(order.indexOf(p.label) + 1) % 3];
+    if (!p.label_awal && p.labeler !== S.cfg.labeler) p.label_awal = before.label;
+    if (p.label === p.label_awal) p.label_awal = "";
+    p.second_labeler = S.cfg.labeler; S.undo.push({ type: "edit", before, id: p.id });
+  } else if (p) {
+    if (p.label === S.mode) return;
+    const before = { ...p }; p.label = S.mode; S.undo.push({ type: "edit", before, id: p.id });
+  } else if (e.button === 0) {
+    if (row < 0 || col < 0 || row >= S.cfg.height || col >= S.cfg.width) return;
+    const [r, c] = S.mode === "bukan_kapal" ? [row, col] : snap(row, col);
+    addPoint(r, c, S.mode);
+  } else return;
+  scheduleSave(); draw();
+});
+
+function doUndo() {
+  const a = S.undo.pop(); if (!a) return;
+  if (a.type === "add") S.points = S.points.filter(p => p.id !== a.id);
+  else if (a.type === "del") S.points.push(a.p);
+  else if (a.type === "edit") { const i = S.points.findIndex(p => p.id === a.id); if (i >= 0) S.points[i] = a.before; }
+  else if (a.type === "many") a.items.forEach(x => { if (x.type === "add") S.points = S.points.filter(p => p.id !== x.id); else { const i = S.points.findIndex(p => p.id === x.id); if (i >= 0) S.points[i] = x.before; } });
+  scheduleSave(); draw();
+}
+function randomSea() {
+  const v = viewRect(), e = S.cfg.edge, H = S.cfg.height, W = S.cfg.width, t = S.cfg.tile, dl = dateLabel();
+  const others = S.points.filter(p => p.date === dl);
+  const items = []; let tries = 0;
+  while (items.length < 10 && tries++ < 2000) {
+    const r = v.r0 + Math.floor(Math.random() * Math.min(t, H - v.r0)), c = v.c0 + Math.floor(Math.random() * Math.min(t, W - v.c0));
+    if (r < e || c < e || r >= H - e || c >= W - e) continue;
+    if (others.some(p => Math.hypot(p.row - r, p.col - c) < (p.label === "bukan_kapal" ? 15 : 30))) continue;
+    const p = addPoint(r, c, "bukan_kapal"); S.undo.pop(); others.push(p); items.push({ type: "add", id: p.id });
+  }
+  if (items.length) { S.undo.push({ type: "many", items }); scheduleSave(); draw(); }
+}
+function agreeTile() {
+  const v = viewRect(), dl = dateLabel(), items = [];
+  for (const p of S.points) {
+    if (p.date !== dl || p.row < v.r0 || p.row >= v.r0 + S.cfg.tile || p.col < v.c0 || p.col >= v.c0 + S.cfg.tile || p.second_labeler) continue;
+    items.push({ type: "edit", id: p.id, before: { ...p } }); p.second_labeler = S.cfg.labeler;
+  }
+  if (items.length) { S.undo.push({ type: "many", items }); scheduleSave(); draw(); }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "1") S.mode = "kapal"; else if (k === "2") S.mode = "bukan_kapal"; else if (k === "3") S.mode = "ragu";
+  else if (k === "n" || k === "arrowright") return goTile(S.tile + 1, true);
+  else if (k === "p" || k === "arrowleft") return goTile(S.tile - 1, false);
+  else if (k === "z") return doUndo();
+  else if (k === "r") return randomSea();
+  else if (k === "a" && S.cfg.review) return agreeTile();
+  else return;
+  renderSide();
+});
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => { S.mode = b.dataset.l; renderSide(); });
+$("prev").onclick = () => goTile(S.tile - 1, false);
+$("next").onclick = () => goTile(S.tile + 1, true);
+$("undo").onclick = doUndo; $("rand").onclick = randomSea; $("agree").onclick = agreeTile;
+["bri", "con", "zoom"].forEach(id => $(id).oninput = draw);
+window.addEventListener("resize", () => { if ($("zoom").value === "fit") draw(); });
+$("date").onchange = async () => { S.date = $("date").value; S.tile = 0; S.undo = []; await loadImage(S.date); draw(); };
+
+(async () => {
+  S.cfg = await api("/api/config");
+  [S.points, S.progress] = await Promise.all([api("/api/points"), api("/api/progress")]);
+  $("who").textContent = (S.cfg.review ? "Mode PEMERIKSA: " : "Mode PELABEL: ") + S.cfg.labeler;
+  $("reviewrow").style.display = S.cfg.review ? "" : "none";
+  $("date").innerHTML = S.cfg.dates.map(d => `<option value="${d}">${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}</option>`).join("");
+  S.date = S.cfg.dates[0]; await loadImage(S.date); draw();
+  $("status").textContent = `${S.points.length} titik dimuat`;
+})().catch(e => { document.body.innerHTML = `<pre style="padding:20px">Gagal memuat: ${e.message}</pre>`; });
+</script>
+</body>
+</html>

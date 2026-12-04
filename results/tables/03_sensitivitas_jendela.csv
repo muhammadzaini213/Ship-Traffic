@@ -1,0 +1,4 @@
+,train r=30 (61 px),train r=42 (85 px),train r=60 (121 px)
+guard r=5 (11 px),33,30,30
+guard r=10 (21 px),32,30,31
+guard r=15 (31 px),35,31,32
