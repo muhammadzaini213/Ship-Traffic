@@ -14,8 +14,9 @@ def read_geotiff(path: str) -> Tuple[np.ndarray, Any, Any]:
         return array, src.transform, src.crs
 
 
-def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any) -> None:
-    """Menyimpan array sebagai GeoTIFF satu band."""
+def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any,
+                 nodata: Any = None, tags: dict = None) -> None:
+    """Menyimpan array sebagai GeoTIFF satu band (kompresi deflate)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(
         path,
@@ -27,8 +28,12 @@ def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any) -> None
         dtype=array.dtype,
         crs=crs,
         transform=transform,
+        nodata=nodata,
+        compress="deflate",
     ) as dst:
         dst.write(array, 1)
+        if tags:
+            dst.update_tags(**tags)
 
 
 def list_scene_dates(raw_dir: str) -> list:
