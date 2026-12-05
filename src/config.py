@@ -28,6 +28,9 @@ VH_CONFIRM_PFA = CFAR_PFA  # konfirmasi VH: puncak VH harus lolos ambang CFAR Ga
 
 # Evaluasi (notebook 05)
 MATCH_TOL_PX = 10        # toleransi pencocokan titik GT - centroid deteksi (100 m)
+# 6 tanggal pertama yang dilabel = set pengembangan (dipakai saat merancang pipeline, termasuk konfirmasi VH);
+# 6 tanggal sisanya dilabel belakangan = set uji terpisah, tidak dipakai untuk keputusan desain apa pun
+TGL_PENGEMBANGAN = ["2026-07-12", "2026-07-24", "2026-08-29", "2026-09-10", "2026-10-04", "2026-12-03"]
 DENSITY_CELL_PX = 200    # sel density map 2 x 2 km
 DENSITY_SIGMA_PX = 100   # sigma kernel Gaussian peta kerapatan halus (1 km)
 

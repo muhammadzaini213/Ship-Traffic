@@ -8,8 +8,10 @@
           --kapal:#ff4d4d; --bukan:#33c3ff; --ragu:#ffd23f; --ok:#5ad17a; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; display:flex; height:100vh; }
-  #view { flex:1; display:flex; align-items:center; justify-content:center; overflow:auto; }
-  canvas#c { image-rendering: pixelated; cursor: crosshair; background:#000; }
+  #view { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; overflow:auto; }
+  #view figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
+  #view figcaption { font-size:11px; color:var(--muted); }
+  canvas { image-rendering: pixelated; cursor: crosshair; background:#000; }
   #side { width:330px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow-y:auto; }
   h1 { font-size:15px; margin:0 0 2px; } .muted { color:var(--muted); font-size:12px; }
   .sec { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
@@ -30,7 +32,10 @@
 </style>
 </head>
 <body>
-<div id="view"><canvas id="c"></canvas></div>
+<div id="view">
+  <figure><canvas id="c"></canvas><figcaption>VV (acuan utama)</figcaption></figure>
+  <figure id="fig2"><canvas id="c2"></canvas><figcaption id="cap2"></figcaption></figure>
+</div>
 <div id="side">
   <h1>Labeling Kapal Sentinel-1 VV</h1>
   <div class="muted" id="who"></div>
@@ -62,6 +67,7 @@
     <h2>Tampilan</h2>
     <div class="row"><span>Kecerahan</span><input type="range" id="bri" min="50" max="250" value="100"></div>
     <div class="row"><span>Kontras</span><input type="range" id="con" min="50" max="300" value="100"></div>
+    <div class="row"><span>Panel kedua</span><select id="ref"><option value="">mati</option><option value="vv_warna" selected>VV berwarna</option><option value="vh">VH</option><option value="komposit">komposit VV/VH</option></select></div>
     <div class="row"><span>Zoom</span><select id="zoom"><option value="fit" selected>pas layar</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
   </div>
 
@@ -78,6 +84,7 @@
       <li>Klik = titik baru dengan label aktif. Titik kapal/ragu otomatis digeser ke piksel paling terang dalam radius 3 px.</li>
       <li>Klik titik yang ada = ganti ke label aktif. <kbd>Shift</kbd>+klik atau klik kanan = hapus.</li>
       <li>Mode pemeriksa: klik titik = ganti label berputar; <kbd>A</kbd> = setujui semua titik di petak.</li>
+      <li>Panel kedua = data mentah yang sama dengan cara lain (VV berwarna, VH, atau komposit R=VV G=VH B=VV−VH), bukan hasil detektor. Klik bisa di panel mana pun; tanda + menunjukkan posisi kursor di kedua panel.</li>
       <li>Garis putus kuning = batas petak; area gelap bergaris = tepi AOI yang tidak dianalisis.</li>
       <li>Titik laut acak tetap diperiksa mata: hapus bila ternyata mengenai objek.</li>
     </ul>
@@ -85,8 +92,10 @@
 </div>
 
 <script>
-const S = { cfg:null, points:[], progress:{}, date:null, tile:0, mode:"kapal", undo:[], img:{}, pix:{}, saveT:null };
+const S = { cfg:null, points:[], progress:{}, date:null, tile:0, mode:"kapal", undo:[], img:{}, pix:{}, ref:{}, cursor:null, saveT:null };
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const cv2 = document.getElementById("c2"), ctx2 = cv2.getContext("2d");
+const REF_NAMA = { vv_warna:"VV berwarna (data sama)", vh:"VH", komposit:"komposit: R=VV, G=VH, B=VV−VH" };
 const $ = id => document.getElementById(id);
 const COLORS = { kapal:"#ff4d4d", bukan_kapal:"#33c3ff", ragu:"#ffd23f" };
 
@@ -101,8 +110,8 @@ const scanned = () => ((S.progress[progKey()] || {})[S.date] || []);
 const zoom = () => {
   const z = $("zoom").value;
   if (z !== "fit") return +z;
-  const v = document.getElementById("view"), n = S.cfg.tile + 2 * S.cfg.margin;
-  return Math.max(0.5, Math.min(v.clientWidth - 16, v.clientHeight - 16) / n);
+  const v = document.getElementById("view"), n = S.cfg.tile + 2 * S.cfg.margin, k = refKind() ? 2 : 1;
+  return Math.max(0.5, Math.min((v.clientWidth - 16 - (k - 1) * 8) / k, v.clientHeight - 36) / n);
 };
 
 function tileOrigin(t) { const c = S.cfg.tile; return [Math.floor(t / ncols()) * c, (t % ncols()) * c]; } // [row, col]
@@ -120,36 +129,57 @@ async function loadImage(date) {
   S.img[date] = im; S.pix[date] = octx.getImageData(0, 0, im.width, im.height).data;
 }
 
-function draw() {
-  const v = viewRect(), z = zoom(), im = S.img[S.date];
-  cv.width = v.w * z; cv.height = v.h * z;
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.filter = `brightness(${$("bri").value / 100}) contrast(${$("con").value / 100})`;
-  ctx.drawImage(im, v.c, v.r, v.w, v.h, 0, 0, v.w * z, v.h * z);
-  ctx.filter = "none";
+const refKind = () => $("ref").value;
+async function loadRef(date, kind) {
+  const key = `${date}_${kind}`;
+  if (!kind || S.ref[key]) return;
+  const im = new Image(); im.src = `/img/${key}.png`; await im.decode(); S.ref[key] = im;
+}
+
+function paint(c, g, im, filt) {
+  const v = viewRect(), z = zoom();
+  c.width = v.w * z; c.height = v.h * z;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+  if (filt) g.filter = `brightness(${$("bri").value / 100}) contrast(${$("con").value / 100})`;
+  if (im) g.drawImage(im, v.c, v.r, v.w, v.h, 0, 0, v.w * z, v.h * z);
+  g.filter = "none";
   // tepi AOI (tidak dianalisis)
   const e = S.cfg.edge, H = S.cfg.height, W = S.cfg.width;
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  g.fillStyle = "rgba(0,0,0,0.45)";
   const sx = c => (c - v.c) * z, sy = r => (r - v.r) * z;
-  [[0, 0, H, e], [0, W - e, H, e], [0, 0, e, W], [H - e, 0, e, W]].forEach(([r, c, h, w]) => ctx.fillRect(sx(c), sy(r), w * z, h * z));
+  [[0, 0, H, e], [0, W - e, H, e], [0, 0, e, W], [H - e, 0, e, W]].forEach(([r, c, h, w]) => g.fillRect(sx(c), sy(r), w * z, h * z));
   // batas petak
-  ctx.setLineDash([6, 4]); ctx.strokeStyle = "rgba(255,210,63,0.8)"; ctx.lineWidth = 1;
-  ctx.strokeRect(sx(v.c0) + .5, sy(v.r0) + .5, Math.min(S.cfg.tile, W - v.c0) * z, Math.min(S.cfg.tile, H - v.r0) * z);
-  ctx.setLineDash([]);
+  g.setLineDash([6, 4]); g.strokeStyle = "rgba(255,210,63,0.8)"; g.lineWidth = 1;
+  g.strokeRect(sx(v.c0) + .5, sy(v.r0) + .5, Math.min(S.cfg.tile, W - v.c0) * z, Math.min(S.cfg.tile, H - v.r0) * z);
+  g.setLineDash([]);
   // titik
   for (const p of S.points) {
     if (p.date !== dateLabel() || p.row < v.r || p.row >= v.r + v.h || p.col < v.c || p.col >= v.c + v.w) continue;
     const x = sx(p.col + .5), y = sy(p.row + .5), rr = 7 + z * 2;
-    ctx.strokeStyle = COLORS[p.label]; ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (p.label === "kapal") ctx.arc(x, y, rr, 0, 2 * Math.PI);
-    else if (p.label === "bukan_kapal") ctx.rect(x - rr * .75, y - rr * .75, rr * 1.5, rr * 1.5);
-    else { ctx.moveTo(x, y - rr); ctx.lineTo(x + rr, y + rr * .8); ctx.lineTo(x - rr, y + rr * .8); ctx.closePath(); }
-    ctx.stroke();
-    if (p.label_awal) { ctx.strokeStyle = "#ff5cf0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rr + 4, 0, 2 * Math.PI); ctx.stroke(); }
-    if (p.second_labeler) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + rr, y - rr, 2.5, 0, 2 * Math.PI); ctx.fill(); }
+    g.strokeStyle = COLORS[p.label]; g.lineWidth = 2;
+    g.beginPath();
+    if (p.label === "kapal") g.arc(x, y, rr, 0, 2 * Math.PI);
+    else if (p.label === "bukan_kapal") g.rect(x - rr * .75, y - rr * .75, rr * 1.5, rr * 1.5);
+    else { g.moveTo(x, y - rr); g.lineTo(x + rr, y + rr * .8); g.lineTo(x - rr, y + rr * .8); g.closePath(); }
+    g.stroke();
+    if (p.label_awal) { g.strokeStyle = "#ff5cf0"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, rr + 4, 0, 2 * Math.PI); g.stroke(); }
+    if (p.second_labeler) { g.fillStyle = "#fff"; g.beginPath(); g.arc(x + rr, y - rr, 2.5, 0, 2 * Math.PI); g.fill(); }
   }
+  // kursor bersama (posisi mouse di panel mana pun)
+  if (S.cursor) {
+    const x = sx(S.cursor[1] + .5), y = sy(S.cursor[0] + .5), L = 6 + z * 2;
+    g.strokeStyle = "rgba(0,255,255,0.9)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x - L, y); g.lineTo(x - 3, y); g.moveTo(x + 3, y); g.lineTo(x + L, y);
+    g.moveTo(x, y - L); g.lineTo(x, y - 3); g.moveTo(x, y + 3); g.lineTo(x, y + L); g.stroke();
+  }
+}
+
+function draw() {
+  paint(cv, ctx, S.img[S.date], true);
+  const k = refKind();
+  $("fig2").style.display = k ? "" : "none";
+  if (k) { paint(cv2, ctx2, S.ref[`${S.date}_${k}`], k !== "komposit"); $("cap2").textContent = REF_NAMA[k]; }
   renderSide();
 }
 
@@ -220,9 +250,19 @@ function addPoint(row, col, label) {
   S.points.push(p); S.undo.push({ type: "add", id: p.id }); return p;
 }
 
-cv.addEventListener("contextmenu", e => e.preventDefault());
-cv.addEventListener("mousedown", e => {
-  const rect = cv.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+function onMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect(), v = viewRect(), z = zoom();
+  S.cursor = [Math.floor(v.r + (e.clientY - rect.top) / z), Math.floor(v.c + (e.clientX - rect.left) / z)];
+  draw();
+}
+for (const c of [cv, cv2]) {
+  c.addEventListener("contextmenu", e => e.preventDefault());
+  c.addEventListener("mousemove", onMove);
+  c.addEventListener("mouseleave", () => { S.cursor = null; draw(); });
+  c.addEventListener("mousedown", onDown);
+}
+function onDown(e) {
+  const rect = e.currentTarget.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
   const v = viewRect(), z = zoom();
   const row = Math.floor(v.r + y / z), col = Math.floor(v.c + x / z);
   const p = hit(x, y);
@@ -243,7 +283,7 @@ cv.addEventListener("mousedown", e => {
     addPoint(r, c, S.mode);
   } else return;
   scheduleSave(); draw();
-});
+}
 
 function doUndo() {
   const a = S.undo.pop(); if (!a) return;
@@ -291,8 +331,10 @@ $("prev").onclick = () => goTile(S.tile - 1, false);
 $("next").onclick = () => goTile(S.tile + 1, true);
 $("undo").onclick = doUndo; $("rand").onclick = randomSea; $("agree").onclick = agreeTile;
 ["bri", "con", "zoom"].forEach(id => $(id).oninput = draw);
+$("ref").value = localStorage.getItem("panelKedua") ?? "vv_warna";
+$("ref").onchange = async () => { localStorage.setItem("panelKedua", refKind()); await loadRef(S.date, refKind()); draw(); };
 window.addEventListener("resize", () => { if ($("zoom").value === "fit") draw(); });
-$("date").onchange = async () => { S.date = $("date").value; S.tile = 0; S.undo = []; await loadImage(S.date); draw(); };
+$("date").onchange = async () => { S.date = $("date").value; S.tile = 0; S.undo = []; await loadImage(S.date); await loadRef(S.date, refKind()); draw(); };
 
 (async () => {
   S.cfg = await api("/api/config");
@@ -300,7 +342,7 @@ $("date").onchange = async () => { S.date = $("date").value; S.tile = 0; S.undo 
   $("who").textContent = (S.cfg.review ? "Mode PEMERIKSA: " : "Mode PELABEL: ") + S.cfg.labeler;
   $("reviewrow").style.display = S.cfg.review ? "" : "none";
   $("date").innerHTML = S.cfg.dates.map(d => `<option value="${d}">${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}</option>`).join("");
-  S.date = S.cfg.dates[0]; await loadImage(S.date); draw();
+  S.date = S.cfg.dates[0]; await loadImage(S.date); await loadRef(S.date, refKind()); draw();
   $("status").textContent = `${S.points.length} titik dimuat`;
 })().catch(e => { document.body.innerHTML = `<pre style="padding:20px">Gagal memuat: ${e.message}</pre>`; });
 </script>

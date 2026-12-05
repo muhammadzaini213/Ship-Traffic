@@ -10,11 +10,11 @@ TODO: nyatakan pertanyaan yang dapat dijawab dengan metrik, misalnya berapa pres
 
 ## 3. AOI
 
-TODO: deskripsikan koridor Masalembo dalam batas geografis yang telah disepakati. AOI disimpan sebagai `aoi/aoi.geojson` dalam EPSG:4326 dan mendekati 20 × 20 km.
+AOI berupa persegi 20 × 20 km di laut terbuka koridor Masalembo, Laut Jawa, berpusat di 114,5576° BT, 5,2161° LS. Lokasi dipilih dengan `scripts/cari_aoi_ramai.py` sebagai kandidat terpadat yang seluruhnya laut. AOI disimpan sebagai `aoi/aoi.geojson` (EPSG:4326); citra diproses dalam UTM 50S (EPSG:32750).
 
 ## 4. Rencana Tanggal Citra
 
-TODO: daftarkan sekurang-kurangnya tiga tanggal Sentinel-1 dalam format `YYYY-MM-DD`; jangan inventarisasi tanggal sebelum citra tersedia.
+Dua belas akuisisi Sentinel-1D IW GRDH (VV + VH), lintasan yang sama setiap 12 hari, pukul ±22.00 UTC: 2026-07-12, 2026-07-24, 2026-08-05, 2026-08-17, 2026-08-29, 2026-09-10, 2026-09-22, 2026-10-04, 2026-10-16, 2026-11-09, 2026-11-21, dan 2026-12-03. Rincian produk ada di `data/scene_table.csv`.
 
 ## 5. Rancangan Tujuh Tahap
 
@@ -26,6 +26,8 @@ TODO: daftarkan sekurang-kurangnya tiga tanggal Sentinel-1 dalam format `YYYY-MM
 6. Evaluasi: mencocokkan deteksi dengan kebenaran dasar dan menghitung metrik deteksi.
 7. Visualisasi: menyusun peta, grafik distribusi ukuran, dan analisis kegagalan.
 
+Tambahan opsional: eksperimen klasifikasi objek dengan machine learning (regresi logistik dan random forest) sebagai pembanding aturan konfirmasi VH (`notebooks/06_ml_eksperimen.ipynb`).
+
 ## 6. Pembagian Peran (Kelompok 9B)
 
 - Muhammad Athif Azzaky (11231052): TODO_PERAN_1
@@ -34,4 +36,6 @@ TODO: daftarkan sekurang-kurangnya tiga tanggal Sentinel-1 dalam format `YYYY-MM
 
 ## 7. Rencana Kebenaran Dasar
 
-TODO: rancang pelabelan 100–200 objek, pembagian peran pelabel, pemeriksaan silang oleh pelabel kedua, dan metode resolusi ketidaksepakatan.
+Kebenaran dasar dibuat dengan alat pelabelan berbasis browser (`scripts/labeling_server.py`) yang memindai seluruh 25 petak per tanggal tanpa menampilkan hasil detektor. Hasilnya 295 titik pada 12 tanggal (34 kapal dan 261 bukan_kapal termasuk titik laut acak; tiga titik yang semula ragu diputuskan setelah ditinjau ulang), dibuat dalam dua gelombang: 6 tanggal pertama sebagai set pengembangan dan 6 tanggal sisanya sebagai set uji yang dilabel setelah pipeline dibekukan. Titik yang diragukan diberi label `ragu` dan dikeluarkan dari metrik utama; perubahan label dicatat di kolom `label_awal` dan `second_labeler`. Pedoman lengkap: `ground_truth/README.md`.
+
+TODO_PEMBAGIAN_PELABEL_DAN_PEMERIKSA_SILANG

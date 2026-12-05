@@ -1,10 +1,10 @@
-"""Menggabungkan notebook 01-05 menjadi satu notebook lengkap (siap Google Colab).
+"""Menggabungkan notebook 01-06 menjadi satu notebook lengkap (siap Google Colab).
 
     python scripts/build_full_notebook.py
 
 Keluaran: notebooks/00_masalembo_ship_traffic.ipynb (tanpa output; jalankan di Colab atau Jupyter).
 
-Notebook terpisah 01-05 tetap menjadi sumber utama. Jalankan ulang skrip ini setelah
+Notebook terpisah 01-06 tetap menjadi sumber utama. Jalankan ulang skrip ini setelah
 mengubah notebook terpisah (misalnya mengisi sel Temuan) agar versi lengkap ikut sinkron.
 """
 
@@ -16,7 +16,7 @@ import nbformat as nbf
 ROOT = Path(__file__).resolve().parents[1]
 NB_DIR = ROOT / "notebooks"
 OUT = NB_DIR / "00_masalembo_ship_traffic.ipynb"
-BAGIAN = ["01_eksplorasi", "02_prapemrosesan", "03_segmentasi", "04_fitur", "05_evaluasi"]
+BAGIAN = ["01_eksplorasi", "02_prapemrosesan", "03_segmentasi", "04_fitur", "05_evaluasi", "06_ml_eksperimen"]
 
 md = nbf.v4.new_markdown_cell
 code = nbf.v4.new_code_cell
@@ -24,8 +24,8 @@ code = nbf.v4.new_code_cell
 PEMBUKA = md(r"""# Deteksi Trafik Kapal Koridor Masalembo — Pipeline Lengkap
 
 Notebook ini menjalankan seluruh tahap dalam satu berkas: **akuisisi → eksplorasi → prapemrosesan →
-segmentasi → (pelabelan) → fitur → evaluasi, density map, dan peta akhir**. Isinya sama dengan notebook
-terpisah `01`–`05` (versi ini dibuat otomatis oleh `scripts/build_full_notebook.py`).
+segmentasi → (pelabelan) → fitur → evaluasi, density map, dan peta akhir**, ditambah eksperimen ML opsional.
+Isinya sama dengan notebook terpisah `01`–`06` (versi ini dibuat otomatis oleh `scripts/build_full_notebook.py`).
 
 **Kelompok 9B** — Muhammad Athif Azzaky (11231052), Muhammad Zaini (11241064),
 Terrano Jazil Fadiatmoko (11241082).
