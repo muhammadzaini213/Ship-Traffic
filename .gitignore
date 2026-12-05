@@ -8,3 +8,4 @@ __pycache__/
 .env
 .venv/
 data/raw/**/*.tif
+data/*.zip
