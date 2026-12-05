@@ -17,7 +17,7 @@ Kolom `second_labeler` digunakan untuk pemeriksaan silang oleh pelabel kedua. Je
 
 ### Citra yang dilabeli
 
-Enam tanggal dipilih: lima tanggal laut normal yang memiliki kapal (2026-07-12, 2026-07-24, 2026-08-29, 2026-09-10, 2026-10-04) dan satu tanggal laut tenang (2026-12-03) sebagai pembanding. Citra yang dibuka adalah `data/raw/S1_YYYYMMDD_VV.tif` (sigma0 linear, EPSG:32750, piksel 10 m).
+Gelombang pertama (**set pengembangan**, enam tanggal): lima tanggal laut normal yang memiliki kapal (2026-07-12, 2026-07-24, 2026-08-29, 2026-09-10, 2026-10-04) dan satu tanggal laut tenang (2026-12-03) sebagai pembanding. Gelombang kedua (**set uji**, enam tanggal sisanya: 2026-08-05, 2026-08-17, 2026-09-22, 2026-10-16, 2026-11-09, 2026-11-21) dilabel setelah pipeline dibekukan dan dipakai sebagai set uji terpisah. Pelabel set uji sudah pernah melihat peta akhir, sehingga pelabelannya tidak sepenuhnya buta terhadap model. Citra yang dibuka adalah `data/raw/S1_YYYYMMDD_VV.tif` (sigma0 linear, EPSG:32750, piksel 10 m).
 
 ### Alat dan cara pemindaian
 
@@ -28,6 +28,16 @@ Enam tanggal dipilih: lima tanggal laut normal yang memiliki kapal (2026-07-12, 
    `3` ragu, `N`/`→` petak berikutnya (menandai petak selesai), `Z` undo, `R` 10 titik laut acak, Shift+klik hapus.
    Titik kapal/ragu otomatis digeser ke piksel paling terang dalam radius 3 px agar pusat objek konsisten.
    Hasil CFAR sengaja tidak ditampilkan.
+   **Panel referensi kedua** (pilihan *Panel kedua*, ditambahkan setelah set uji selesai dilabel) menampilkan petak yang sama
+   dari data mentah dengan cara lain: VV berwarna (magma), VH, atau komposit R = VV, G = VH, B = VV − VH, dengan rentang
+   median−2 s.d. median+20 dB agar laut lebih gelap. Klik bisa di panel mana pun dan posisi kursor ditandai di kedua panel.
+   Titik tetap digeser ke piksel terang VV. Label yang dibuat atau diubah dengan bantuan VH ikut memakai informasi yang
+   juga dipakai aturan konfirmasi VH, sehingga evaluasi langkah itu bisa sedikit optimistis; hal ini dicatat di laporan.
+   **Tinjauan ulang (setelah evaluasi pertama):** pelabel meninjau ulang titik dengan panel kedua. Enam titik berubah
+   label (label lama tercatat di `label_awal`), dua kapal kecil ditambahkan di 2026-10-16, dan klik ganda dihapus.
+   Perubahan ke dua arah: sebagian membuat pipeline tampak lebih baik (objek kecil di dekat kapal besar), sebagian
+   lebih buruk (tiga kapal ber-VH lemah yang ditolak konfirmasi VH). Karena pelabel sudah melihat hasil evaluasi,
+   tinjauan ini tidak buta dan disebut sebagai keterbatasan.
 2. Alternatif tanpa server: jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
 3. Alternatif lain: buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
 4. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.

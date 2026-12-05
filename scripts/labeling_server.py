@@ -19,7 +19,8 @@ Keluaran:
 
 Citra ditampilkan dari data/raw/S1_YYYYMMDD_VV.tif (dB, rentang median-6 s.d.
 median+14 dB per tanggal); salinan PNG 8-bit disimpan di data/processed/labeling/ (tidak masuk Git).
-Detektor CFAR sengaja TIDAK ditampilkan.
+Panel referensi kedua (opsional) menampilkan data mentah yang sama dengan cara lain: VV berwarna,
+VH, atau komposit VV/VH. Detektor CFAR dan keluaran pipeline lainnya sengaja TIDAK ditampilkan.
 """
 
 from __future__ import annotations
@@ -51,24 +52,55 @@ def list_dates() -> list[str]:
     return sorted(p.name.split("_")[1] for p in RAW_DIR.glob("S1_*_VV.tif"))
 
 
-def ensure_png(date: str) -> Path:
-    """Membuat PNG 8-bit dB (rentang median-6 s.d. median+14 dB per tanggal) bila belum ada."""
-    out = CACHE_DIR / f"S1_{date}_VV.png"
-    if out.exists():
-        return out
-    import matplotlib.pyplot as plt
+REF_KINDS = {"vv_warna", "vh", "komposit"}   # panel referensi kedua (data citra mentah, bukan hasil pipeline)
 
-    with rasterio.open(RAW_DIR / f"S1_{date}_VV.tif") as src:
+
+def _db_stretch(band: str, date: str, lo_off: float = -6.0, hi_off: float = 14.0):
+    """Membaca kanal mentah, mengubah ke dB, dan meregang ke 0..1 (median+lo_off s.d. median+hi_off dB per tanggal)."""
+    with rasterio.open(RAW_DIR / f"S1_{date}_{band}.tif") as src:
         a = src.read(1).astype(np.float64)
     valid = np.isfinite(a) & (a > 0)
     db = np.full(a.shape, np.nan)
     db[valid] = 10 * np.log10(a[valid])
     # laut abu-abu gelap, kapal (+15..30 dB di atas laut) putih: rentang median-6 s.d. median+14 dB
     med = np.median(db[valid])
-    lo, hi = med - 6.0, med + 14.0
-    img = np.clip((np.nan_to_num(db, nan=lo) - lo) / (hi - lo), 0, 1)
+    lo, hi = med + lo_off, med + hi_off
+    return np.clip((np.nan_to_num(db, nan=lo) - lo) / (hi - lo), 0, 1), db
+
+
+def ensure_png(date: str, kind: str = "vv") -> Path:
+    """Membuat PNG 8-bit bila belum ada.
+
+    vv       : VV dB abu-abu (tampilan utama; dipakai juga untuk snap titik ke piksel terang)
+    vv_warna : VV yang sama dengan colormap magma (data identik, hanya lebih mudah dibaca)
+    vh       : VH dB abu-abu
+    komposit : R = VV, G = VH, B = VV - VH (kapal tampak kuning-hijau, laut biru gelap)
+    """
+    name = f"S1_{date}_VV.png" if kind == "vv" else f"S1_{date}_{kind}.png"
+    out = CACHE_DIR / name
+    if out.exists():
+        return out
+    import matplotlib.pyplot as plt
+
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    plt.imsave(out, img, cmap="gray", vmin=0, vmax=1)
+    # panel referensi: laut lebih gelap (median-2 s.d. median+20 dB) agar objek terang lebih menonjol dari speckle
+    ref = dict(lo_off=-2.0, hi_off=20.0)
+    if kind == "vv":
+        img, _ = _db_stretch("VV", date)
+        plt.imsave(out, img, cmap="gray", vmin=0, vmax=1)
+    elif kind == "vv_warna":
+        img, _ = _db_stretch("VV", date, **ref)
+        plt.imsave(out, img, cmap="magma", vmin=0, vmax=1)
+    elif kind == "vh":
+        img, _ = _db_stretch("VH", date, **ref)
+        plt.imsave(out, img, cmap="gray", vmin=0, vmax=1)
+    elif kind == "komposit":
+        vv, vv_db = _db_stretch("VV", date, **ref)
+        vh, vh_db = _db_stretch("VH", date, **ref)
+        ratio = np.clip((np.nan_to_num(vv_db - vh_db, nan=0.0) - 2.0) / 14.0, 0, 1) * 0.6
+        plt.imsave(out, np.dstack([vv, vh, ratio]))
+    else:
+        raise ValueError(kind)
     return out
 
 
@@ -139,11 +171,12 @@ def make_handler(args, shape):
                 with LOCK:
                     self._json(json.loads(prog_path.read_text()) if prog_path.exists() else {})
             elif self.path.startswith("/img/") and self.path.endswith(".png"):
-                date = self.path[5:-4]
-                if date not in args.dates:
-                    self._send(HTTPStatus.NOT_FOUND, b"tanggal tidak dikenal", "text/plain")
+                date, _, kind = self.path[5:-4].partition("_")
+                kind = kind or "vv"
+                if date not in args.dates or (kind != "vv" and kind not in REF_KINDS):
+                    self._send(HTTPStatus.NOT_FOUND, b"tanggal/jenis tidak dikenal", "text/plain")
                     return
-                self._send(HTTPStatus.OK, ensure_png(date).read_bytes(), "image/png")
+                self._send(HTTPStatus.OK, ensure_png(date, kind).read_bytes(), "image/png")
             else:
                 self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
 
