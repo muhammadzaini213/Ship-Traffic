@@ -10,6 +10,7 @@
 ![SciPy](https://img.shields.io/badge/SciPy-2d2d2d?style=for-the-badge&logo=scipy&logoColor=fed001)
 ![scikit--image](https://img.shields.io/badge/scikit--image-fed001?style=for-the-badge&logo=python&logoColor=1a1a00)
 ![Rasterio](https://img.shields.io/badge/Rasterio-2d2d2d?style=for-the-badge&logo=gdal&logoColor=fed001)
+![scikit--learn](https://img.shields.io/badge/scikit--learn-2d2d2d?style=for-the-badge&logo=scikitlearn&logoColor=fed001)
 ![Copernicus](https://img.shields.io/badge/Copernicus-fed001?style=for-the-badge&logo=esa&logoColor=1a1a00)
 
 </div>
@@ -28,8 +29,9 @@
 - **Data asli Sentinel-1:** 12 tanggal IW GRDH VV+VH — sigma0 linear, UTM 50S, piksel 10 m, AOI 20 × 20 km di laut terbuka.
 - **CFAR buatan sendiri:** CA-CFAR model Gamma (ENL 3,7, Pfa 1e-6) — dibandingkan dengan Otsu sebagai baseline ambang global.
 - **Fitur fisik per objek:** panjang, luas, rasio sumbu, kontras VV/VH, dan GLCM — semua dalam meter dan dB.
-- **Konfirmasi VH:** objek dipertahankan hanya bila juga target CFAR di kanal VH — menghapus 50 dari 50 alarm palsu berlabel.
-- **Evaluasi terhadap kebenaran dasar manual:** 146 titik pada 6 tanggal — precision, recall, dan F1 sebesar 0,95 pada tahap akhir.
+- **Konfirmasi VH:** objek dipertahankan hanya bila juga target CFAR di kanal VH — menghapus 57 dari 59 alarm palsu berlabel, dengan harga 3 kapal ber-VH lemah ikut tertolak.
+- **Evaluasi terhadap kebenaran dasar manual:** 295 titik pada 12 tanggal — F1 0,89 pada set pengembangan dan 0,95 pada set uji terpisah.
+- **Eksperimen ML (opsional):** regresi logistik dan random forest pada fitur objek, dibandingkan dengan aturan VH tanpa pelatihan.
 
 ## Installation
 
@@ -41,7 +43,7 @@ source .venv/bin/activate                                    # 4. aktifkan envir
 pip install -r requirements.txt                              # 5. pasang pustaka
 ```
 
-> Google Colab: buka notebook di `notebooks/`, sel pertama mendeteksi Colab, me-mount Drive, dan memasang pustaka.
+> Google Colab: buka `notebooks/00_masalembo_ship_traffic.ipynb` (seluruh tahap dalam satu notebook) atau notebook terpisah 01–06. Sel pertama mendeteksi Colab, me-mount Drive, dan memasang pustaka. Data: ekstrak `Ship-Traffic-dataset.zip` ke MyDrive lalu isi nama foldernya di sel Pengaturan.
 
 ## Usage
 
@@ -65,6 +67,7 @@ jupyter lab                                # 1. buka Jupyter
 # notebooks/03_segmentasi.ipynb            # 4. Otsu vs CFAR, morfologi, raster label
 # notebooks/04_fitur.ipynb                 # 5. tabel fitur dan konfirmasi VH
 # notebooks/05_evaluasi.ipynb              # 6. metrik, density map, peta akhir
+# notebooks/06_ml_eksperimen.ipynb         # 7. (opsional) klasifikasi objek dengan ML
 ```
 
 > Jalankan notebook berurutan — tiap notebook membaca keluaran notebook sebelumnya.
@@ -76,6 +79,8 @@ python scripts/labeling_server.py --labeler "Nama" --dates 20260712 20260724   #
 python scripts/labeling_server.py --labeler "Nama" --review                    # 2. pemeriksa silang
 # buka http://127.0.0.1:8765                                                   # 3. pindai 25 petak per tanggal
 ```
+
+> Panel kedua di samping VV menampilkan data mentah yang sama sebagai VV berwarna, VH, atau komposit VV/VH. Hasil detektor tidak pernah ditampilkan.
 
 ### Tes
 
@@ -91,7 +96,8 @@ PYTHONPATH=. python -m unittest discover -s tests -p "test_*.py" -v   # 1. uji C
 | Prapemrosesan | `02_prapemrosesan.ipynb` | `S1_*_VV_prep.tif`, `mask_analisis.tif`, perbandingan Lee vs median |
 | Segmentasi | `03_segmentasi.ipynb` | `S1_*_VV_label.tif`, `03_deteksi.csv`, sensitivitas Pfa/jendela |
 | Fitur | `04_fitur.ipynb` | `04_fitur_objek.csv`, `04_seleksi_fitur.csv` |
-| Evaluasi | `05_evaluasi.ipynb` | `05_metrik_per_tahap.csv`, density map, `peta_akhir.png`, `05_kapal_final.geojson` |
+| Evaluasi | `05_evaluasi.ipynb` | `05_metrik_per_tahap.csv`, `05_metrik_per_set.csv`, density map, `peta_akhir.png`, `05_kapal_final.geojson` |
+| Eksperimen ML | `06_ml_eksperimen.ipynb` | `06_perbandingan_model.csv`, `06_kepentingan_fitur.csv` |
 
 ## Parameter
 
@@ -111,12 +117,19 @@ PYTHONPATH=. python -m unittest discover -s tests -p "test_*.py" -v   # 1. uji C
 
 | Tahap | Deteksi | TP | FP | FN | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
-| Otsu | 60 171 | 5 | 60 164 | 14 | 0,00 | 0,26 | 0,00 |
-| CFAR mentah | 978 | 19 | 955 | 0 | 0,02 | 1,00 | 0,04 |
-| CFAR + morfologi | 73 | 18 | 51 | 1 | 0,26 | 0,95 | 0,41 |
-| + konfirmasi VH | 22 | 18 | 1 | 1 | 0,95 | 0,95 | 0,95 |
+| Otsu | 105 275 | 9 | 105 266 | 24 | 0,00 | 0,27 | 0,00 |
+| CFAR mentah | 1 592 | 33 | 1 558 | 0 | 0,02 | 1,00 | 0,04 |
+| CFAR + morfologi | 92 | 32 | 59 | 1 | 0,35 | 0,97 | 0,52 |
+| + konfirmasi VH | 32 | 29 | 2 | 4 | 0,94 | 0,88 | 0,91 |
 
-> Evaluasi per objek pada 6 tanggal berlabel. Rerata trafik 2,7 kapal per akuisisi — 0,72 deteksi per 100 km² per akuisisi.
+> Evaluasi per objek pada 12 tanggal berlabel. Rerata trafik 2,7 kapal per akuisisi — 0,72 deteksi per 100 km² per akuisisi.
+
+| Tahap akhir | Tanggal | Kapal | TP | FP | FN | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|---|
+| Set pengembangan | 6 | 24 | 20 | 1 | 4 | 0,95 | 0,83 | 0,89 |
+| Set uji terpisah | 6 | 9 | 9 | 1 | 0 | 0,90 | 1,00 | 0,95 |
+
+> Set uji dilabel setelah pipeline dibekukan. Sisa kesalahan: 2 FP berupa potongan kapal panjang yang terbelah; 3 FN kapal ber-VH lemah yang ditolak konfirmasi VH (dua di tanggal laut tenang 2026-12-03); 1 FN *target masking* di dekat kapal sangat terang.
 
 ## Project structure
 
@@ -128,9 +141,9 @@ Ship-Traffic/
 │   ├── raw/                         # GeoTIFF mentah VV/VH (tidak masuk Git)
 │   └── processed/                   # keluaran notebook 02-03 (tidak masuk Git)
 ├── ground_truth/
-│   ├── ground_truth.csv             # 146 titik manual: kapal / bukan_kapal / ragu
+│   ├── ground_truth.csv             # 295 titik manual: kapal / bukan_kapal / ragu
 │   └── README.md                    # pedoman pelabelan
-├── notebooks/                       # alur kerja 01-05
+├── notebooks/                       # alur kerja 01-06 + 00 (semua tahap dalam satu notebook)
 ├── scripts/
 │   ├── make_aoi.py                  # pembuat AOI persegi UTM
 │   ├── s1_download.py               # pencarian katalog dan unduhan CDSE
