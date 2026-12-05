@@ -2,7 +2,7 @@
 
     python scripts/build_full_notebook.py
 
-Keluaran: notebooks/00_pipeline_lengkap.ipynb (tanpa output; jalankan di Colab atau Jupyter).
+Keluaran: notebooks/00_masalembo_ship_traffic.ipynb (tanpa output; jalankan di Colab atau Jupyter).
 
 Notebook terpisah 01-05 tetap menjadi sumber utama. Jalankan ulang skrip ini setelah
 mengubah notebook terpisah (misalnya mengisi sel Temuan) agar versi lengkap ikut sinkron.
@@ -15,7 +15,7 @@ import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
 NB_DIR = ROOT / "notebooks"
-OUT = NB_DIR / "00_pipeline_lengkap.ipynb"
+OUT = NB_DIR / "00_masalembo_ship_traffic.ipynb"
 BAGIAN = ["01_eksplorasi", "02_prapemrosesan", "03_segmentasi", "04_fitur", "05_evaluasi"]
 
 md = nbf.v4.new_markdown_cell
@@ -153,6 +153,8 @@ for nama in BAGIAN:
     if nama == "03_segmentasi":
         cells += [PELABELAN_MD, PELABELAN]
 
+for i, c in enumerate(cells):
+    c.id = f"sel-{i:03d}"          # id tetap agar diff Git hanya menampilkan perubahan isi
 out = nbf.v4.new_notebook()
 out.cells = cells
 out.metadata = {"colab": {"provenance": [], "toc_visible": True},
