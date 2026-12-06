@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deteksi Trafik Kapal Masalembo · Kelompok 9B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:ital,wght@0,300;0,400;0,500;1,200;1,300&display=swap">
+<style>
+/* Offline: put the .woff2 files in fonts/ next to the deck; local() wins when installed. */
+@font-face{font-family:"Bebas Neue";src:local("Bebas Neue"),local("BebasNeue-Regular"),url("fonts/BebasNeue-Regular.woff2") format("woff2"),url("fonts/BebasNeue-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Poppins";font-weight:400;src:local("Poppins Regular"),local("Poppins-Regular"),url("fonts/Poppins-Regular.woff2") format("woff2"),url("fonts/Poppins-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Poppins";font-weight:200;font-style:italic;src:local("Poppins ExtraLight Italic"),local("Poppins-ExtraLightItalic"),url("fonts/Poppins-ExtraLightItalic.woff2") format("woff2"),url("fonts/Poppins-ExtraLightItalic.ttf") format("truetype");font-display:swap}
+
+:root{
+  --bg:#2d2d2d; --backdrop:#1a1a1a; --gold:#fed001; --text:#ffffff; --muted:#9a9a9a;
+  --code:#1e1e1e; --term:#181818; --line:#444444;
+  --display:"Bebas Neue","Oswald","Anton","Impact","Arial Narrow",sans-serif;
+  --font:"Poppins","Montserrat","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono:Consolas,"Droid Sans Mono","DejaVu Sans Mono","JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--backdrop);color:var(--text);font-family:var(--font);font-size:26px;line-height:1.85;overflow:hidden;-webkit-font-smoothing:antialiased}
+
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;flex:none;width:1280px;height:720px;background:var(--bg);transform:scale(var(--scale,1));box-shadow:0 10px 60px rgba(0,0,0,.6);overflow:hidden}
+.slide{position:absolute;inset:0;display:none;background:var(--bg);overflow:hidden}
+.slide.active{display:block}
+
+/* ---------- frame: header + two full-width gold rules ---------- */
+.frame::before,.frame::after{content:"";position:absolute;left:74px;right:74px;height:3px;background:var(--gold);z-index:1}
+.frame::before{top:115px}
+.frame::after{top:626px}
+.head{position:absolute;top:0;left:74px;right:74px;height:115px;display:flex;align-items:center;justify-content:center;padding-top:4px;
+  font-family:var(--display);font-weight:400;font-size:64px;line-height:1;letter-spacing:.5px;text-transform:uppercase;color:var(--text);text-align:center;white-space:nowrap}
+.body{position:absolute;top:142px;left:86px;right:86px;height:462px;display:flex;flex-direction:column}
+
+/* ---------- type ---------- */
+.sub{font-family:var(--display);font-weight:400;font-size:54px;line-height:1;text-transform:uppercase;letter-spacing:.4px;margin:18px 0 34px 18px}
+.lead{font-size:27px;line-height:1.85}
+.lead.center{text-align:center}
+.lead + .bullets{margin-top:28px}
+.bullets{list-style:none;padding-left:64px;font-size:26px;line-height:1.85}
+.bullets li{position:relative}
+.bullets li::before{content:"";position:absolute;left:-30px;top:.78em;width:9px;height:9px;border-radius:50%;background:var(--text)}
+.label{font-size:17px;line-height:1.4;margin-bottom:6px}
+.note{font-size:19px;line-height:1.95}
+.statement{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:var(--display);font-weight:400;font-size:54px;line-height:1.15;text-transform:uppercase;letter-spacing:.4px}
+
+/* ---------- cover / divider: two diagonal gold lines ---------- */
+.diag{position:absolute;inset:0;width:1280px;height:720px;pointer-events:none}
+.diag line{stroke:var(--gold);stroke-width:3}
+.cover-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 140px}
+.cover-in h1{font-family:var(--display);font-weight:400;font-size:68px;line-height:1.05;letter-spacing:.6px;text-transform:uppercase}
+.topics{list-style:none;margin-top:30px;text-align:left;font-weight:200;font-style:italic;font-size:28px;line-height:1.5}
+.topics li{position:relative;padding-left:26px}
+.topics li::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--text)}
+.cover-in .by{margin-top:26px;font-size:18px;font-weight:300;color:var(--muted)}
+
+/* ---------- end slides (Q&A / closing): rules only, no header ---------- */
+.end{position:absolute;top:118px;left:86px;right:86px;height:508px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:var(--display);font-weight:400;font-size:72px;line-height:1.5;text-transform:uppercase;letter-spacing:.6px}
+
+/* ---------- code & terminal (VS Code Dark+ look) ---------- */
+pre{font-family:var(--mono);white-space:pre;overflow:hidden;tab-size:4}
+pre.code{background:var(--code);color:#d4d4d4;font-size:15px;line-height:1.6;padding:10px 14px}
+pre.term{background:var(--term);color:#cccccc;font-size:15px;line-height:1.5;padding:8px 12px}
+pre.big{font-size:21px}
+pre .kw{color:#c586c0}  /* if try except raise assert return import */
+pre .def{color:#569cd6} /* def class True None */
+pre .fn{color:#dcdcaa}
+pre .var{color:#9cdcfe}
+pre .str{color:#ce9178}
+pre .cls{color:#4ec9b0} /* ValueError int str */
+pre .num{color:#b5cea8}
+pre .cm{color:#6a9955}
+pre .b1{color:#ffd700}  /* bracket pair, level 1 */
+pre .b2{color:#da70d6}  /* bracket pair, level 2 */
+pre .b3{color:#179fff}  /* bracket pair, level 3 */
+code.inline{font-family:var(--mono);font-size:.85em;background:var(--code);color:var(--gold);padding:1px 8px}
+
+/* ---------- layouts ---------- */
+.row{display:flex;flex:1;min-height:0;align-items:center;justify-content:space-between;gap:40px}
+.stack{display:flex;flex-direction:column;gap:22px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;flex:1;min-height:0;align-items:center}
+.figure{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.figure img,.figure svg{max-width:100%;max-height:100%;display:block}
+.figure.mat{background:none;padding:0}
+.figure.mat img{background:#fafafa;padding:10px}
+.figcap{font-size:16px;line-height:1.4;color:var(--muted);text-align:center;margin-top:10px}
+.annot{position:relative;flex:1}
+.annot > *{position:absolute}
+
+table{width:100%;border-collapse:collapse;font-size:20px;line-height:1.4;margin-top:12px}
+th{font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:8px 16px;border-bottom:2px solid var(--gold)}
+td{padding:12px 16px;border-bottom:1px solid var(--line)}
+
+/* ---------- arrows (drawn by script from data-arrows) ---------- */
+.arrows{position:absolute;inset:0;width:1280px;height:720px;pointer-events:none;overflow:visible;z-index:2}
+.arrows path{stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- chrome ---------- */
+.pager{position:absolute;right:74px;bottom:34px;font-size:13px;line-height:1;letter-spacing:1px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:11px;letter-spacing:.4px;color:#666;z-index:20;pointer-events:none;font-family:var(--font);line-height:1.4}
+.notes{display:none}
+
+/* overview */
+.overview{position:fixed;inset:0;z-index:30;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:64px;align-content:center;overflow:auto;background:var(--backdrop)}
+body.show-overview .overview{display:grid}
+body.show-overview .viewport,body.show-overview .hint{display:none}
+.overview button{appearance:none;text-align:left;cursor:pointer;background:var(--bg);border:0;border-top:3px solid var(--gold);padding:16px 18px;display:flex;flex-direction:column;gap:6px;font:inherit}
+.overview button:hover,.overview button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.overview .num{color:var(--muted);font-size:12px;line-height:1}
+.overview .ttl{color:var(--text);font-family:var(--display);font-size:24px;line-height:1.1;text-transform:uppercase;letter-spacing:.4px}
+
+@media print{
+  @page{size:297mm 167.06mm;margin:0}
+  html,body{overflow:visible;background:var(--bg)}
+  .viewport{position:static;display:block}
+  .stage{width:1280px;height:auto;transform:none;zoom:.8769;box-shadow:none;overflow:visible}
+  .slide{position:relative;inset:auto;display:block;height:720px;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .pager,.hint,.overview{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="viewport" id="viewport">
+<main class="stage" id="stage">
+
+  <section class="slide cover" data-title="Deteksi Trafik Kapal Masalembo">
+    <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
+    <div class="cover-in"><h1>Deteksi Trafik Kapal Masalembo</h1><ul class="topics"><li>Data dan AOI</li><li>Metode deteksi</li><li>Hasil dan kesimpulan</li></ul><p class="by">Kelompok 9B · Tugas Besar Pengolahan Citra Digital ITK 2026</p></div>
+    <aside class="notes">Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. Tiga topik ini sekaligus agenda.</aside>
+  </section>
+
+  <section class="slide cover" data-title="Data dan AOI">
+    <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
+    <div class="cover-in"><h1>Data dan AOI</h1></div>
+  </section>
+
+  <section class="slide frame" data-title="Datanya apa?">
+    <div class="head">Data dan AOI</div>
+    <div class="body">
+      <div class="sub">Datanya apa?</div>
+      <p class="lead">Citra radar Sentinel-1 IW GRDH di koridor pelayaran Masalembo.</p>
+      <ul class="bullets"><li>12 akuisisi VV dan VH, Juli sampai Desember 2026</li><li>Satu citra tiap 12 hari, orbit yang sama</li><li>AOI 20 × 20 km, piksel 10 m, UTM zona 50S</li><li>Pusat AOI 114,5576 BT, 5,2161 LS</li></ul>
+    </div>
+  </section>
+
+  <section class="slide frame" data-title="AOI terpadat tanpa daratan">
+    <div class="head">AOI terpadat tanpa daratan</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/aoi.jpg" alt="Penyaringan kandidat AOI"></div>
+      <p class="figcap">Penyaringan 100 × 100 km (piksel 40 m, 9 tanggal): usulan 2 punya 34 kandidat kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.</p>
+    </div>
+    <aside class="notes">Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena seluruhnya laut.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Latar laut berubah hingga 10 dB">
+    <div class="head">Latar laut berubah hingga 10 dB</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/quicklook.jpg" alt="Dua belas tanggal VV"></div>
+      <p class="figcap">Median laut VV −15,9 sampai −26,3 dB. Ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang harus adaptif.</p>
+    </div>
+    <aside class="notes">Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Apa yang disiapkan?">
+    <div class="head">Prapemrosesan</div>
+    <div class="body">
+      <div class="sub">Apa yang disiapkan?</div>
+      <ul class="bullets"><li>Skala dB untuk tampilan, CFAR tetap pada nilai linear</li><li>Tepi 40 px dibuang karena cincin latar tidak lengkap</li><li>Tiga tanggal laut tenang ditandai (median VV &lt; −20 dB)</li><li>Lee 7×7 terbaik untuk tampilan, kontras hanya turun 1,0 dB</li><li>CFAR tetap pada citra asli agar statistik Gamma utuh</li></ul>
+    </div>
+    <aside class="notes">Median 7×7 memangkas kontras 10,4 dB dan menghapus kapal kecil. CFAR pada citra Lee menghasilkan 1.044 objek, bukan 30, karena piksel hasil filter tidak lagi mengikuti Gamma.</aside>
+  </section>
+
+  <section class="slide cover" data-title="Metode Deteksi">
+    <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
+    <div class="cover-in"><h1>Metode Deteksi</h1></div>
+  </section>
+
+  <section class="slide frame" data-title="Otsu meloloskan 60% piksel">
+    <div class="head">Otsu meloloskan 60% piksel</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/otsu_cfar.jpg" alt="Otsu dan CFAR pada 2026-08-29"></div>
+      <p class="figcap">2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.</p>
+    </div>
+    <aside class="notes">Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah median laut.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Parameter CFAR">
+    <div class="head">Parameter CFAR</div>
+    <div class="body">
+      <table><thead><tr><th>Parameter</th><th>Nilai</th><th>Alasan</th></tr></thead><tbody><tr><td>Guard</td><td>21 px</td><td>Lebih besar dari diameter kapal p90 ≈ 10 px</td></tr><tr><td>Training</td><td>85 px</td><td>Sekitar 6.800 piksel latar, tetap lokal</td></tr><tr><td>Pfa</td><td>1e-6</td><td>Sekitar 4 alarm palsu per citra</td></tr><tr><td>ENL</td><td>3,7</td><td>ENL laut terukur pada citra asli</td></tr><tr><td>Piksel 0</td><td>NaN</td><td>Laut tenang: objek palsu 372 → 55</td></tr><tr><td>Morfologi</td><td>closing, ≥ 5 px</td><td>Satukan fragmen, buang speckle</td></tr></tbody></table>
+    </div>
+    <aside class="notes">Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai 1e-5 (30–35 objek). Closing memakai disk radius 1.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Label dibuat tanpa melihat detektor">
+    <div class="head">Label dibuat tanpa melihat detektor</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/labeling.jpg" alt="Alat pelabelan dua panel"></div>
+      <p class="figcap">Alat pelabelan: 25 petak dipindai per tanggal; panel kedua hanya membantu mata, pipeline tetap memakai VV/VH mentah.</p>
+    </div>
+    <aside class="notes">Pelabel tidak melihat keluaran CFAR, jadi label tidak bias ke detektor.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Labelnya bisa dipercaya?">
+    <div class="head">Kebenaran Dasar</div>
+    <div class="body">
+      <div class="sub">Labelnya bisa dipercaya?</div>
+      <ul class="bullets"><li>295 titik: 34 kapal dan 261 bukan kapal</li><li>Set pengembangan: 6 tanggal pertama</li><li>Set uji: 6 tanggal, dilabel setelah pipeline dibekukan</li><li>Kesepakatan dengan pemeriksa buta 0,88</li></ul>
+    </div>
+    <aside class="notes">Pemeriksa buta (Athif) menandai 26 kapal; 26 dari 33 kapal utama sama. Tidak ada kapal yang dilabel bukan kapal oleh pelabel lain.</aside>
+  </section>
+
+  <section class="slide frame" data-title="CFAR + morfologi masih menyisakan 59 alarm palsu">
+    <div class="head">Konfirmasi VH</div>
+    <div class="body">
+      <div class="statement">CFAR + morfologi masih<br>menyisakan 59 alarm palsu</div>
+    </div>
+    <aside class="notes">Setelah morfologi, recall 0,97 tetapi precision hanya 0,35. Slide berikut: cara membuangnya.</aside>
+  </section>
+
+  <section class="slide frame" data-title="VH membuang 57 dari 59 alarm palsu">
+    <div class="head">VH membuang 57 dari 59 alarm palsu</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/vh.jpg" alt="Kontras VV terhadap VH"></div>
+      <p class="figcap">Kontras VH (AUC 0,975) memisahkan kapal dari alarm palsu; ambang 7,48 dB diambil dari teori CFAR, bukan dari label.</p>
+    </div>
+    <aside class="notes">Dasar fisis: baja kapal mendepolarisasi, laut tidak. Biayanya 3 kapal ber-VH lemah ikut tertolak.</aside>
+  </section>
+
+  <section class="slide cover" data-title="Hasil">
+    <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
+    <div class="cover-in"><h1>Hasil</h1></div>
+  </section>
+
+  <section class="slide frame" data-title="F1 naik dari 0,52 ke 0,91">
+    <div class="head">F1 naik dari 0,52 ke 0,91</div>
+    <div class="body">
+      <table><thead><tr><th>Tahap</th><th>Deteksi</th><th>TP</th><th>FP</th><th>FN</th><th>P</th><th>R</th><th>F1</th></tr></thead><tbody><tr><td>Otsu</td><td>105.275</td><td>9</td><td>105.266</td><td>24</td><td>0,00</td><td>0,27</td><td>0,00</td></tr><tr><td>CFAR mentah</td><td>1.592</td><td>33</td><td>1.558</td><td>0</td><td>0,02</td><td>1,00</td><td>0,04</td></tr><tr><td>+ morfologi</td><td>92</td><td>32</td><td>59</td><td>1</td><td>0,35</td><td>0,97</td><td>0,52</td></tr><tr><td>+ konfirmasi VH</td><td>32</td><td>29</td><td>2</td><td>4</td><td>0,94</td><td>0,88</td><td>0,91</td></tr></tbody></table>
+    </div>
+    <aside class="notes">Evaluasi per objek pada 12 tanggal: titik label dan centroid dipasangkan satu-satu dalam 100 m. F1 stabil untuk toleransi 100 m ke atas. P = precision, R = recall.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Hanya cocok di data pengembangan?">
+    <div class="head">Set Uji</div>
+    <div class="body">
+      <div class="sub">Hanya cocok di data pengembangan?</div>
+      <p class="lead">Tidak: F1 0,89 di set pengembangan, 0,95 di set uji.</p>
+      <ul class="bullets"><li>Sisa kesalahan: 2 alarm palsu, 4 kapal terlewat</li><li>3 kapal terlewat ber-VH lemah di laut tenang</li><li>1 kapal kecil tertutup kapal terang di dekatnya</li></ul>
+    </div>
+    <aside class="notes">Set uji kecil (9 kapal), jadi ketidakpastiannya besar, tetapi tidak ada tanda pipeline hanya cocok untuk tanggal pengembangan.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Kapal kecil tertutup kapal terang">
+    <div class="head">Kapal kecil tertutup kapal terang</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/failure.jpg" alt="Diagnosis target masking"></div>
+      <p class="figcap">2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px). Dengan censoring objek terang: 32 piksel lolos.</p>
+    </div>
+    <aside class="notes">Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final.</aside>
+  </section>
+
+  <section class="slide frame" data-title="ML tidak mengalahkan satu ambang VH">
+    <div class="head">ML tidak mengalahkan satu ambang VH</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/ml.jpg" alt="Perbandingan aturan VH dan model ML"></div>
+      <p class="figcap">Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; random forest F1 0,82.</p>
+    </div>
+    <aside class="notes">Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis.</aside>
+  </section>
+
+  <section class="slide frame" data-title="32 kapal dalam 12 akuisisi">
+    <div class="head">32 kapal dalam 12 akuisisi</div>
+    <div class="body">
+      <div class="figure mat"><img src="img/peta.jpg" alt="Peta akhir trafik kapal"></div>
+      <p class="figcap">Rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.</p>
+    </div>
+    <aside class="notes">Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap.</aside>
+  </section>
+
+  <section class="slide frame" data-title="Jadi apa hasilnya?">
+    <div class="head">Kesimpulan</div>
+    <div class="body">
+      <div class="sub">Jadi apa hasilnya?</div>
+      <ul class="bullets"><li>F1 0,91 pada 12 tanggal, 0,95 pada set uji</li><li>Konfirmasi VH langkah paling menentukan</li><li>ML tidak lebih baik dari aturan berbasis fisika</li><li>Keterbatasan: 33 kapal berlabel, tanpa data AIS</li><li>Perbaikan: censoring objek terang di cincin latar</li></ul>
+    </div>
+  </section>
+
+  <section class="slide frame" data-title="Ada pertanyaan?">
+    <div class="end">Ada pertanyaan?</div>
+  </section>
+
+  <section class="slide frame" data-title="Terima kasih">
+    <div class="end">Terima kasih</div>
+  </section>
+
+</main>
+</div>
+
+<div class="hint">← → navigasi · F layar penuh · O ringkasan</div>
+<div class="overview" id="overview" aria-label="Slide overview"></div>
+
+<script>
+(function(){
+  var NS = 'http://www.w3.org/2000/svg';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var overview = document.getElementById('overview');
+  var i = 0;
+
+  slides.forEach(function(slide, n){
+    var p = document.createElement('div');
+    p.className = 'pager';
+    p.textContent = String(n + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    slide.appendChild(p);
+    if (!slide.dataset.title) slide.dataset.title = 'Slide ' + (n + 1);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = '<span class="num">' + String(n + 1).padStart(2, '0') + '</span><span class="ttl"></span>';
+    btn.querySelector('.ttl').textContent = slide.dataset.title;
+    btn.addEventListener('click', function(){ show(n); setOverview(false); });
+    overview.appendChild(btn);
+  });
+
+  // data-arrows="targetId[:srcFrac[:dstFrac]] ..." draws white arrows from the element's
+  // facing edge to each target's facing edge (fractions run along those edges, default 0.5).
+  // data-arrows-from="id" measures another element (e.g. a token inside code) as the source.
+  function drawArrows(slide){
+    var old = slide.querySelector('svg.arrows'); if (old) old.remove();
+    var hosts = slide.querySelectorAll('[data-arrows]');
+    if (!hosts.length) return;
+    var sr = slide.getBoundingClientRect();
+    if (!sr.width) return;
+    var k = sr.width / 1280;
+    function box(el){ var r = el.getBoundingClientRect(); return { l:(r.left-sr.left)/k, t:(r.top-sr.top)/k, w:r.width/k, h:r.height/k }; }
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'arrows'); svg.setAttribute('viewBox', '0 0 1280 720'); svg.setAttribute('aria-hidden', 'true');
+    hosts.forEach(function(host){
+      var srcEl = host.dataset.arrowsFrom ? document.getElementById(host.dataset.arrowsFrom) : host;
+      if (!srcEl) return;
+      host.dataset.arrows.trim().split(/\s+/).forEach(function(spec){
+        var parts = spec.split(':'), dst = document.getElementById(parts[0]);
+        if (!dst) return;
+        var fs = parts[1] ? parseFloat(parts[1]) : 0.5, fd = parts[2] ? parseFloat(parts[2]) : 0.5;
+        var a = box(srcEl), b = box(dst), g = 10, x1, y1, x2, y2;
+        var dx = (b.l + b.w/2) - (a.l + a.w/2), dy = (b.t + b.h/2) - (a.t + a.h/2);
+        var horiz = dx > 0 ? b.l >= a.l + a.w : b.l + b.w <= a.l;
+        if (horiz) {
+          x1 = dx > 0 ? a.l + a.w + g : a.l - g;  y1 = a.t + a.h * fs;
+          x2 = dx > 0 ? b.l - g : b.l + b.w + g;  y2 = b.t + b.h * fd;
+        } else {
+          x1 = a.l + a.w * fs;  y1 = dy > 0 ? a.t + a.h + g : a.t - g;
+          x2 = b.l + b.w * fd;  y2 = dy > 0 ? b.t - g : b.t + b.h + g;
+        }
+        var ang = Math.atan2(y2 - y1, x2 - x1), L = 14, s = 0.5;
+        var d = 'M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 +
+          'M' + (x2 - L*Math.cos(ang - s)) + ' ' + (y2 - L*Math.sin(ang - s)) + 'L' + x2 + ' ' + y2 +
+          'L' + (x2 - L*Math.cos(ang + s)) + ' ' + (y2 - L*Math.sin(ang + s));
+        var path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); svg.appendChild(path);
+      });
+    });
+    slide.appendChild(svg);
+  }
+  function drawAll(){
+    slides.forEach(function(slide){
+      var was = slide.style.display; slide.style.display = 'block';
+      drawArrows(slide);
+      slide.style.display = was;
+    });
+  }
+
+  function show(n, silent){
+    i = Math.max(0, Math.min(n, slides.length - 1));
+    slides.forEach(function(slide, k){ slide.classList.toggle('active', k === i); });
+    drawArrows(slides[i]);
+    if (!silent) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function setOverview(on){
+    var open = on === undefined ? !document.body.classList.contains('show-overview') : on;
+    document.body.classList.toggle('show-overview', open);
+    if (open && overview.children[i]) overview.children[i].focus();
+  }
+  function fit(){
+    stage.style.setProperty('--scale', Math.min(window.innerWidth / 1280, window.innerHeight / 720).toFixed(4));
+  }
+  function fromHash(){
+    var n = parseInt(location.hash.slice(1), 10);
+    return isNaN(n) ? 0 : Math.max(0, Math.min(n - 1, slides.length - 1));
+  }
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown') { e.preventDefault(); setOverview(false); show(i + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); setOverview(false); show(i - 1); }
+    else if (k === 'Home') { e.preventDefault(); setOverview(false); show(0); }
+    else if (k === 'End') { e.preventDefault(); setOverview(false); show(slides.length - 1); }
+    else if (k === 'o' || k === 'O') { e.preventDefault(); setOverview(); }
+    else if (k === 'Escape') { setOverview(false); }
+    else if (k === 'f' || k === 'F') {
+      e.preventDefault();
+      if (!document.fullscreenElement) { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+      else { document.exitFullscreen && document.exitFullscreen(); }
+    }
+  });
+
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 48) { setOverview(false); show(i + (dx < 0 ? 1 : -1)); }
+    x0 = null;
+  }, { passive: true });
+
+  window.addEventListener('resize', function(){ fit(); drawArrows(slides[i]); });
+  window.addEventListener('hashchange', function(){ show(fromHash(), true); });
+  window.addEventListener('beforeprint', drawAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+
+  fit();
+  show(fromHash(), true);
+  drawAll();
+})();
+</script>
+</body>
+</html>
