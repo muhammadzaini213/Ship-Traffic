@@ -171,6 +171,7 @@ Ship-Traffic/
 └── docs/
     ├── user-guide/                  # Buku Panduan (PDF): cara menjalankan proyek
     ├── proses/                      # Proses dan Alasan (PDF): setiap tahap dan alasan pemilihannya
+    ├── laporan.md                   # draf laporan tertulis (sumber PDF 4–6 halaman)
     └── *.md                         # proposal, log kontribusi, pengungkapan AI, atribusi
 ```
 
