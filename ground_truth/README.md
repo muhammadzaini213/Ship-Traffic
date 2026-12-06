@@ -46,8 +46,14 @@ Gelombang pertama (**set pengembangan**, enam tanggal): lima tanggal laut normal
    hanya 5 kapal yang ditandai `ragu` oleh Athif (#6, #19, #232, #295, #296) dan 2 kapal yang tidak ditandainya
    (#20, #25, laut tenang 2026-12-03). Hampir semuanya objek yang juga berubah pada tinjauan ulang, yaitu objek kecil
    yang memang ambigu. Cohen's kappa tidak dihitung karena titik bukan_kapal tiap pelabel adalah sampel laut acak
-   yang tidak berimpit. Label utama tidak diubah berdasarkan perbandingan ini. Satu berkas pelabelan anggota lain
-   dibuat pada citra AOI lain (pusat bawaan lama `make_aoi.py`), gagal cek AOI skrip, dan tidak dipakai.
+   yang tidak berimpit. Label utama tidak diubah berdasarkan perbandingan ini.
+   **Pemeriksa silang kedua (buta):** Terra melabeli ulang ke-12 tanggal (`ground_truth_terra.csv`, 145 titik).
+   Berkas pertamanya dibuat pada citra AOI lain (pusat bawaan lama `make_aoi.py`), gagal cek AOI skrip, dan diganti.
+   Pada berkas baru, ke-25 kapal Terra semuanya cocok dengan label utama (kesepakatan positif 0,85). Sembilan kapal
+   utama tidak ditandainya: enam adalah kapal kedua dari pasangan kapal yang berdekatan 34–47 px (#9, #12, #17,
+   #232, #295, #296; Terra hanya menandai satu kapal per pasangan), dua di laut tenang 2026-12-03 (#20, #25, juga
+   tidak ditandai Athif), dan #19 (ditandai `ragu` oleh Athif). Skrip mencocokkan titik sebelum membuang zona tepi,
+   sehingga kapal di garis batas (#14 pada kolom 39, klik Terra pada kolom 40) tetap berpasangan.
 2. Alternatif tanpa server: jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
 3. Alternatif lain: buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
 4. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.
@@ -86,5 +92,5 @@ id,date,row,col,label,labeler,second_labeler,label_awal
 - Laut tenang menurunkan clutter sehingga ambang detektor menjadi lebih rendah; objek yang sama dapat terlihat berbeda antartanggal.
 - Kapal yang bergerak meninggalkan wake dan dapat terpecah menjadi beberapa komponen; aturannya: setiap objek terpisah yang tampak sebagai kapal dicatat satu baris, termasuk objek kecil di dekat kapal besar (kemungkinan pasangan kapal tunda dan tongkang).
 - Posisi pusat objek bergantung pada interpretasi visual, sehingga toleransi pencocokan (misalnya 3–5 piksel) harus ditetapkan sebelum evaluasi.
-- Pelabelan manual tidak bebas dari kelelahan dan bias; karena itu dilakukan pemeriksaan silang buta (kesepakatan positif 0,88) dan objek yang meragukan diberi label `ragu`.
+- Pelabelan manual tidak bebas dari kelelahan dan bias; karena itu dilakukan pemeriksaan silang buta oleh dua pelabel lain (kesepakatan positif 0,88 dan 0,85) dan objek yang meragukan diberi label `ragu`.
 - Kondisi atmosfer, sudut datang, dan arah kapal memengaruhi tampilan target; label hanya berlaku untuk tanggal dan scene yang dilabeli.

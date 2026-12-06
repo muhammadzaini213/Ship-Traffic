@@ -127,9 +127,10 @@ S = [
              "295 titik: 34 kapal dan 261 bukan kapal",
              "Set pengembangan: 6 tanggal pertama",
              "Set uji: 6 tanggal, dilabel setelah pipeline dibekukan",
-             "Kesepakatan dengan pemeriksa buta 0,88"],
-            "Pemeriksa buta (Athif) menandai 26 kapal; 26 dari 33 kapal utama sama. Tidak ada kapal yang dilabel "
-            "bukan kapal oleh pelabel lain."),
+             "Kesepakatan dengan dua pemeriksa buta 0,88 dan 0,85"],
+            "Athif menandai 26 kapal, semuanya sama dengan label utama (0,88). Terra menandai 25 kapal, semuanya cocok "
+            "(0,85); kapal yang dilewatkannya sebagian besar kapal kedua dari pasangan berdekatan. Tidak ada kapal "
+            "yang dilabel bukan kapal oleh pelabel lain."),
     statement("Konfirmasi VH", "CFAR + morfologi masih<br>menyisakan 59 alarm palsu",
               "Setelah morfologi, recall 0,97 tetapi precision hanya 0,35. Slide berikut: cara membuangnya."),
     figure("VH membuang 57 dari 59 alarm palsu", "vh.jpg", "Kontras VV terhadap VH",
