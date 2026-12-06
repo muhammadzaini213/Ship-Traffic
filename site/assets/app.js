@@ -101,8 +101,28 @@
         io.unobserve(en.target);
         if (en.target.id === 'stats') countStats(en.target);
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+    }, { threshold: 0.01, rootMargin: '0px 0px -40px 0px' });
     reveals.forEach(function (el) { io.observe(el); });
+
+    // jaring pengaman: apa pun yang sudah masuk layar tetap ditampilkan,
+    // termasuk saat observer tidak sempat berjalan (tab latar, lompat anchor).
+    function sweep() {
+      var vh = window.innerHeight;
+      reveals.forEach(function (el) {
+        if (el.classList.contains('in')) return;
+        var r = el.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < vh - 40) {
+          stagger(el);
+          el.classList.add('in');
+          io.unobserve(el);
+          if (el.id === 'stats') countStats(el);
+        }
+      });
+    }
+    window.addEventListener('scroll', sweep, { passive: true });
+    window.addEventListener('resize', sweep);
+    document.addEventListener('visibilitychange', sweep);
+    [160, 600, 1600, 3200].forEach(function (t) { setTimeout(sweep, t); });
   }
 
   function animateValue(el, target, dec, dur) {
