@@ -11,6 +11,19 @@
   "notes": "Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. Tiga topik ini sekaligus agenda."
  },
  {
+  "kind": "content",
+  "head": "Latar Belakang",
+  "sub": "Kenapa Masalembo?",
+  "lead": "Koridor Jawa–Kalimantan–Sulawesi yang rawan kecelakaan kapal.",
+  "items": [
+   "13 September 2026: KMP Virgo Transport 8 tenggelam",
+   "243 orang di kapal, rute Surabaya–Banjarmasin",
+   "Tidak semua kapal memancarkan AIS",
+   "Radar merekam kapal malam hari dan menembus awan"
+  ],
+  "notes": "Sumber: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. Akuisisi 10 dan 22 September mengapit tanggal kejadian. Tekankan: proyek mengukur trafik di koridor ini, bukan merekonstruksi kecelakaannya."
+ },
+ {
   "kind": "cover",
   "title": "Data dan AOI",
   "topics": [],
@@ -242,7 +255,7 @@
   "head": "ML tidak mengalahkan satu ambang VH",
   "img": "ml.jpg",
   "alt": "Perbandingan aturan VH dan model ML",
-  "cap": "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; random forest F1 0,82.",
+  "cap": "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; random forest F1 0,82. Accuracy 0,93 dan 0,95; random forest 0,88 dan 0,95.",
   "notes": "Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis."
  },
  {

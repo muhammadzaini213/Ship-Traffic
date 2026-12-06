@@ -77,6 +77,15 @@ S = [
           "Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. "
           "Tiga topik ini sekaligus agenda."),
 
+    content("Latar Belakang", "Kenapa Masalembo?",
+            "Koridor Jawa–Kalimantan–Sulawesi yang rawan kecelakaan kapal.",
+            ["13 September 2026: KMP Virgo Transport 8 tenggelam",
+             "243 orang di kapal, rute Surabaya–Banjarmasin",
+             "Tidak semua kapal memancarkan AIS",
+             "Radar merekam kapal malam hari dan menembus awan"],
+            "Sumber: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. Akuisisi 10 dan 22 September mengapit tanggal "
+            "kejadian. Tekankan: proyek mengukur trafik di koridor ini, bukan merekonstruksi kecelakaannya."),
+
     cover("Data dan AOI"),
     content("Data dan AOI", "Datanya apa?",
             "Citra radar Sentinel-1 IW GRDH di koridor pelayaran Masalembo.",
@@ -159,7 +168,7 @@ S = [
            "Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final."),
     figure("ML tidak mengalahkan satu ambang VH", "ml.jpg", "Perbandingan aturan VH dan model ML",
            "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; "
-           "random forest F1 0,82.",
+           "random forest F1 0,82. Accuracy 0,93 dan 0,95; random forest 0,88 dan 0,95.",
            "Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis."),
     figure("32 kapal dalam 12 akuisisi", "peta.jpg", "Peta akhir trafik kapal",
            "AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang "
