@@ -1,7 +1,7 @@
 /* ===================================================================
    Ship-Traffic · Masalembo — dark & gold
    Palet dan tipografi mengikuti deck presentasi kelompok:
-   backdrop #1a1a1a · panel #2d2d2d · emas #fed001
+   latar #2d2d2d di seluruh halaman · emas #fed001
    Bebas Neue (display, uppercase) + Poppins (teks)
    =================================================================== */
 
@@ -29,13 +29,15 @@
 
 :root{
   --bg:#2d2d2d;
-  --backdrop:#1a1a1a;
-  --panel:#232323;
+  --backdrop:#2d2d2d;
+  --panel:transparent;
+  --hover:rgba(255,255,255,.045);
+  --sunken:#242424;
   --gold:#fed001;
   --text:#ffffff;
-  --muted:#9a9a9a;
-  --line:#444444;
-  --line-soft:#333333;
+  --muted:#a3a3a3;
+  --line:#4c4c4c;
+  --line-soft:#3f3f3f;
   --display:"Bebas Neue","Oswald","Anton","Impact","Arial Narrow",sans-serif;
   --font:"Poppins","Montserrat","Segoe UI","Helvetica Neue",Arial,sans-serif;
   --mono:Consolas,"Droid Sans Mono","DejaVu Sans Mono","JetBrains Mono",ui-monospace,monospace;
@@ -71,7 +73,7 @@ code{font-family:var(--mono);font-size:.86em;background:#1e1e1e;color:var(--gold
 /* ---------- nav ---------- */
 .nav{
   position:fixed;inset:0 0 auto 0;z-index:50;
-  background:rgba(26,26,26,.82);
+  background:rgba(45,45,45,.86);
   backdrop-filter:blur(14px) saturate(120%);
   border-bottom:1px solid var(--line-soft);
   transition:background .3s var(--ease);
@@ -174,7 +176,7 @@ code{font-family:var(--mono);font-size:.86em;background:#1e1e1e;color:var(--gold
 
 /* ---------- section shell ---------- */
 .sec{position:relative;padding:clamp(72px,9vw,132px) 0;background:var(--backdrop)}
-.sec-alt{background:#161616}
+.sec-alt{background:var(--backdrop)}
 .sec-alt::before{
   content:"";position:absolute;inset:0 0 auto 0;height:1px;background:var(--line-soft);
 }
@@ -233,7 +235,7 @@ h3.sub{
   background:var(--gold);
 }
 .fig-panel{
-  border:1px solid var(--line);background:#101010;padding:12px;
+  border:1px solid var(--line);background:var(--sunken);padding:12px;
   transition:border-color .3s,transform .4s var(--ease);
 }
 .fig-panel img{width:100%;cursor:zoom-in;background:#fafafa}
@@ -254,7 +256,7 @@ h3.sub{
   align-items:center;gap:0;font:inherit;color:inherit;
 }
 .tl-bar{
-  width:100%;background:#3a3a3a;min-height:3px;transition:background .25s,height .45s var(--ease);
+  width:100%;background:#4f4f4f;min-height:3px;transition:background .25s,height .45s var(--ease);
   position:relative;
 }
 .tl-item:hover .tl-bar,.tl-item.on .tl-bar{background:var(--gold)}
@@ -309,8 +311,8 @@ h3.sub{
   padding:20px 16px 18px;text-align:left;font:inherit;color:inherit;
   transition:background .25s;display:flex;flex-direction:column;gap:8px;
 }
-.step:hover{background:#242424}
-.step.on{background:var(--panel)}
+.step:hover{background:var(--hover)}
+.step.on{background:var(--hover)}
 .step.on::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--gold);
 }
@@ -391,8 +393,8 @@ h3.sub{
   font-family:var(--display);font-size:17px;line-height:1.1;letter-spacing:.4px;
   text-transform:uppercase;color:var(--text);display:block;
 }
-.exp-tab:hover{background:#2a2a2a}
-.exp-tab.on{background:#2b2b2b}
+.exp-tab:hover{background:var(--hover)}
+.exp-tab.on{background:var(--hover)}
 .exp-tab.on .t-no{color:var(--gold)}
 .exp-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--gold)}
 .exp-grid{
@@ -404,7 +406,7 @@ h3.sub{
 .metric-k{
   font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
 }
-.metric-bar{height:8px;background:#3a3a3a;position:relative;overflow:hidden}
+.metric-bar{height:8px;background:#4f4f4f;position:relative;overflow:hidden}
 .metric-fill{
   position:absolute;inset:0 auto 0 0;width:0;background:var(--gold);
   transition:width .6s var(--ease);
@@ -443,7 +445,7 @@ h3.sub{
   display:flex;flex-direction:column;gap:10px;position:relative;
   transition:border-color .3s,transform .4s var(--ease),background .3s;
 }
-.doc:hover{border-color:var(--gold);transform:translateY(-4px);background:#262626}
+.doc:hover{border-color:var(--gold);transform:translateY(-4px);background:var(--hover)}
 .doc-kind{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .doc h3{
   font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1;
@@ -457,7 +459,7 @@ h3.sub{
 .doc-go::after{content:"→";transition:transform .25s}
 .doc:hover .doc-go::after{transform:translateX(4px)}
 
-.cmd{margin-top:26px;border:1px solid var(--line);background:#1e1e1e}
+.cmd{margin-top:26px;border:1px solid var(--line);background:var(--sunken)}
 .cmd-head{
   display:flex;justify-content:space-between;align-items:center;
   padding:10px 16px;border-bottom:1px solid var(--line-soft);
@@ -471,7 +473,7 @@ h3.sub{
 
 /* ---------- team ---------- */
 .team{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border-block:1px solid var(--line-soft)}
-.team li{background:#161616;padding:26px 24px;display:flex;flex-direction:column;gap:6px}
+.team li{background:transparent;padding:26px 24px;display:flex;flex-direction:column;gap:6px}
 .team-name{font-family:var(--display);font-size:24px;letter-spacing:.4px;line-height:1.1;text-transform:uppercase}
 .team-nim{font-family:var(--mono);font-size:12px;color:var(--gold);letter-spacing:.1em}
 
@@ -521,7 +523,7 @@ h3.sub{
 @media (max-width:720px){
   body{font-size:15.5px}
   .nav-links{
-    position:fixed;left:0;right:0;top:66px;background:#141414;
+    position:fixed;left:0;right:0;top:66px;background:#2d2d2d;
     border-bottom:1px solid var(--line);flex-direction:column;gap:0;
     padding:8px 28px 20px;margin:0;display:none;
   }
