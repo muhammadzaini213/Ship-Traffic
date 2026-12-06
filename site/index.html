@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deteksi Trafik Kapal Masalembo · Kelompok 9B</title>
+<meta name="description" content="Deteksi kapal pada citra Sentinel-1 GRD dengan CFAR, morfologi, fitur bentuk, dan konfirmasi VH di koridor Masalembo, Laut Jawa. Tugas Besar Pengolahan Citra Digital ITK.">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:ital,wght@0,300;0,400;0,500;1,200;1,300&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1a1a'/%3E%3Ctext x='16' y='23' font-family='Arial Narrow,sans-serif' font-size='18' fill='%23fed001' text-anchor='middle'%3E9B%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<a class="skip" href="#ringkasan">Lewati ke isi</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#atas" aria-label="Kembali ke atas">
+      <span class="brand-mark">9B</span>
+      <span class="brand-txt">Ship&nbsp;Traffic<em>Masalembo</em></span>
+    </a>
+    <nav class="nav-links" aria-label="Bagian halaman">
+      <a href="#data">Data</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#metode">Metode</a>
+      <a href="#hasil">Hasil</a>
+      <a href="#dokumen">Dokumen</a>
+    </nav>
+    <div class="nav-side">
+      <span class="nav-badge">Sentinel-1 · 2026</span>
+      <span class="nav-score" id="navScore" aria-hidden="true">F1 0,91</span>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Buka menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="atas">
+    <svg class="hero-lines" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="150" x2="1280" y2="6"></line>
+      <line x1="0" y1="714" x2="1280" y2="568"></line>
+    </svg>
+    <div class="wrap hero-in">
+      <p class="kicker">Tugas Besar Pengolahan Citra Digital · ITK · Gasal 2026/2027</p>
+      <h1>Deteksi Trafik Kapal<span>Masalembo</span></h1>
+      <p class="hero-lead">
+        Deteksi kapal pada citra <strong>Sentinel-1 GRD</strong> dengan CFAR, morfologi,
+        fitur bentuk, dan konfirmasi VH — Laut Jawa, Juli–Desember 2026.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" href="#hasil">Lihat hasil</a>
+        <a class="btn btn-ghost" href="#pipeline">Alur pipeline</a>
+      </div>
+      <ul class="hero-topics">
+        <li>Data dan AOI</li>
+        <li>Metode deteksi</li>
+        <li>Hasil dan kesimpulan</li>
+      </ul>
+    </div>
+    <div class="hero-foot wrap">
+      <span>Contains modified Copernicus Sentinel data 2026</span>
+      <a href="#ringkasan" class="scroll-cue" aria-label="Gulir ke ringkasan">Gulir</a>
+    </div>
+  </section>
+
+  <!-- ============ RINGKASAN ============ -->
+  <section class="sec" id="ringkasan">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Ringkasan</p>
+        <h2>Satu ambang global gagal, ambang lokal berhasil</h2>
+        <p class="sec-lead">
+          Kapal hanya sekitar 0,001% piksel, sehingga histogram didominasi laut dan Otsu
+          meloloskan puluhan ribu piksel. CA-CFAR menyesuaikan ambang pada latar lokal,
+          lalu konfirmasi VH membuang hampir seluruh alarm palsu.
+        </p>
+      </header>
+
+      <div class="stats reveal" id="stats">
+        <div class="stat">
+          <span class="stat-num" data-count="12">12</span>
+          <span class="stat-lbl">Akuisisi Sentinel-1</span>
+          <span class="stat-note">VV + VH, satu tiap 12 hari</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" data-count="295">295</span>
+          <span class="stat-lbl">Titik kebenaran dasar</span>
+          <span class="stat-note">34 kapal, 261 bukan kapal</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" data-count="0.91" data-dec="2">0,91</span>
+          <span class="stat-lbl">F1 pada 12 tanggal</span>
+          <span class="stat-note">0,95 pada set uji terpisah</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" data-count="32">32</span>
+          <span class="stat-lbl">Kapal terdeteksi</span>
+          <span class="stat-note">Rerata 2,7 per akuisisi</span>
+        </div>
+      </div>
+
+      <div class="note-bar reveal">
+        <span class="note-k">Catatan</span>
+        <p>Evaluasi per objek: titik label dan centroid deteksi dipasangkan satu-satu dalam radius 100 m.
+           Semua angka di halaman ini berasal dari <code>results/tables/</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section class="sec sec-alt" id="data">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">01 · Data dan AOI</p>
+        <h2>Radar, bukan optik</h2>
+        <p class="sec-lead">
+          SAR menembus awan dan bekerja malam, cocok untuk pemantauan rutin. AOI dipilih
+          sebagai kandidat terpadat yang seluruhnya laut, tanpa perlu masker pantai.
+        </p>
+      </header>
+
+      <div class="split">
+        <div class="split-main reveal">
+          <ul class="bullets">
+            <li>12 akuisisi Sentinel-1D IW GRDH, polarisasi VV dan VH, orbit yang sama</li>
+            <li>AOI 20 × 20 km di laut terbuka koridor Masalembo, piksel 10 m</li>
+            <li>Pusat 114,5576° BT / 5,2161° LS, diproses dalam UTM 50S (EPSG:32750)</li>
+            <li>Sigma0 linear, NaN di luar liputan, citra diunduh dari Copernicus Data Space</li>
+          </ul>
+          <p class="small">
+            Lokasi dipilih dengan <code>scripts/cari_aoi_ramai.py</code>: usulan 2 memiliki
+            34 kandidat kapal dan 0% daratan, sedangkan AOI awal di dekat Pulau Masalembo hanya 18 kandidat
+            dengan 5,8% daratan.
+          </p>
+        </div>
+        <figure class="fig-panel reveal">
+          <img src="assets/img/quicklook.png" alt="Quicklook VV dua belas tanggal" data-zoom>
+          <figcaption>Median laut VV bergerak dari −15,9 sampai −26,3 dB. Ambang tetap −10 dB memberi 0–196 kandidat per tanggal.</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="sub reveal">Dua belas tanggal, dua set</h3>
+      <p class="small reveal">Klik tanggal untuk melihat hasil akhir pipeline pada tanggal itu.</p>
+      <div class="timeline reveal" id="timeline" role="group" aria-label="Tanggal akuisisi"></div>
+      <div class="tl-detail" id="tlDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ PIPELINE ============ -->
+  <section class="sec" id="pipeline">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">02 · Pipeline</p>
+        <h2>Tujuh tahap, satu arah</h2>
+        <p class="sec-lead">
+          Tiap notebook membaca keluaran sebelumnya. Pilih tahap untuk melihat apa yang
+          dikerjakan, parameter yang dipakai, dan berkas yang dihasilkan.
+        </p>
+      </header>
+
+      <div class="stepper reveal" id="stepper" role="tablist" aria-label="Tahap pipeline"></div>
+      <div class="step-body reveal" id="stepBody" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ METODE ============ -->
+  <section class="sec sec-alt" id="metode">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">03 · Metode</p>
+        <h2>Mengapa CFAR, dan mengapa VH</h2>
+        <p class="sec-lead">
+          Latar laut berubah hingga 10 dB antartanggal, jadi ambang global tidak bisa dipakai.
+          Setelah morfologi, precision masih 0,35 — konfirmasi VH yang menutup celah itu.
+        </p>
+      </header>
+
+      <div class="cards">
+        <article class="card reveal">
+          <span class="card-tag">Segmentasi</span>
+          <h3>CA-CFAR model Gamma</h3>
+          <p>Ambang lokal dari rerata cincin training di sekitar piksel uji, dengan kotak pelindung
+             agar kapal tidak ikut masuk ke estimasi latar.</p>
+          <dl class="params">
+            <div><dt>Guard</dt><dd>21 px</dd></div>
+            <div><dt>Training</dt><dd>85 px</dd></div>
+            <div><dt>Pfa</dt><dd>1e-6</dd></div>
+            <div><dt>ENL</dt><dd>3,7</dd></div>
+          </dl>
+          <p class="small">Faktor ambang ≈7,5 dB di atas latar lokal. CFAR memakai citra asli, bukan hasil filter,
+             agar statistik Gamma tetap sah.</p>
+        </article>
+
+        <article class="card reveal">
+          <span class="card-tag">Pembanding</span>
+          <h3>Otsu sebagai baseline</h3>
+          <p>Ambang global dari histogram. Karena piksel laut mendominasi, ambang jatuh
+             0,5–2,9 dB di bawah median laut dan meloloskan ±60% piksel.</p>
+          <p class="big-num">105 275 <span>deteksi</span></p>
+          <p class="small">Hasil akhirnya precision 0,00 — semua kapal tenggelam dalam alarm palsu.</p>
+        </article>
+
+        <article class="card reveal">
+          <span class="card-tag">Konfirmasi</span>
+          <h3>Ambang VH dari teori, bukan label</h3>
+          <p>Objek dipertahankan hanya bila puncak VH juga lolos ambang CFAR Gamma yang sama.
+             Baja kapal mendepolarisasi; laut tidak.</p>
+          <p class="big-num">59 → 2 <span>alarm palsu</span></p>
+          <p class="small">Biayanya 3 kapal ber-VH lemah ikut tertolak. Ambang tidak di-tuning dari kebenaran dasar.</p>
+        </article>
+      </div>
+
+      <div class="split split-tight">
+        <figure class="fig-panel reveal">
+          <img src="assets/img/otsu_vs_cfar.png" alt="Perbandingan Otsu dan CFAR pada 2026-08-29" data-zoom>
+          <figcaption>2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.</figcaption>
+        </figure>
+        <figure class="fig-panel reveal">
+          <img src="assets/img/kontras_vv_vh.png" alt="Sebaran kontras VV terhadap VH" data-zoom>
+          <figcaption>Kontras VH memisahkan kapal dari alarm palsu dengan AUC 0,975.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HASIL ============ -->
+  <section class="sec" id="hasil">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">04 · Hasil</p>
+        <h2>F1 naik dari 0,52 ke <span class="hl">0,91</span></h2>
+        <p class="sec-lead">
+          Pilih tahap untuk melihat bagaimana precision, recall, dan F1 bergerak pada
+          12 tanggal berlabel. Angka dihitung langsung dari TP, FP, dan FN tiap tahap.
+        </p>
+      </header>
+
+      <div class="explorer reveal">
+        <div class="exp-tabs" id="stageTabs" role="tablist" aria-label="Tahap evaluasi"></div>
+        <div class="exp-grid">
+          <div class="exp-metrics" id="expMetrics"></div>
+          <div class="exp-counts" id="expCounts"></div>
+        </div>
+        <p class="exp-note" id="expNote"></p>
+      </div>
+
+      <div class="split split-tight">
+        <figure class="fig-panel reveal">
+          <img src="assets/img/metrik.png" alt="Metrik per tahap pipeline" data-zoom>
+          <figcaption>Precision, recall, dan F1 tiap tahap pada 12 tanggal berlabel.</figcaption>
+        </figure>
+        <div class="reveal">
+          <h3 class="sub">Set pengembangan vs set uji</h3>
+          <p class="small">Set uji dilabel setelah pipeline dibekukan, jadi tidak dipakai untuk keputusan desain apa pun.</p>
+          <table class="tbl">
+            <thead><tr><th>Set</th><th>Kapal</th><th>P</th><th>R</th><th>F1</th></tr></thead>
+            <tbody>
+              <tr><td>Pengembangan (6 tanggal)</td><td>24</td><td>0,95</td><td>0,83</td><td><strong>0,89</strong></td></tr>
+              <tr><td>Uji terpisah (6 tanggal)</td><td>9</td><td>0,90</td><td>1,00</td><td><strong>0,95</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="small muted">Set uji kecil (9 kapal), jadi ketidakpastiannya besar — tetapi tidak ada tanda
+             pipeline hanya cocok untuk tanggal pengembangan.</p>
+        </div>
+      </div>
+
+      <div class="split split-tight">
+        <figure class="fig-panel reveal wide">
+          <img src="assets/img/peta_akhir.png" alt="Peta akhir trafik kapal" data-zoom>
+          <figcaption>32 kapal dari 12 akuisisi, kerapatan kernel 1 km. Rerata 2,7 kapal per akuisisi
+             (0–8) atau 0,72 deteksi per 100 km².</figcaption>
+        </figure>
+        <div class="reveal">
+          <h3 class="sub">Yang tersisa</h3>
+          <ul class="bullets tight">
+            <li>2 alarm palsu: potongan kapal panjang yang terbelah</li>
+            <li>3 kapal terlewat ber-VH lemah, dua di antaranya di laut tenang 2026-12-03</li>
+            <li>1 kapal kecil tertutup kapal sangat terang di dekatnya (<em>target masking</em>)</li>
+          </ul>
+          <p class="small">Perbaikan yang diusulkan: <em>censoring</em> objek terang pada cincin latar CFAR.
+             Dicatat sebagai usulan, tidak dimasukkan ke pipeline final.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KESALAHAN & ML ============ -->
+  <section class="sec sec-alt" id="kesalahan">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">05 · Analisis</p>
+        <h2>Kegagalan yang bisa dijelaskan</h2>
+        <p class="sec-lead">
+          Setiap sisa kesalahan punya penyebab fisis yang bisa ditunjuk, bukan sekadar angka.
+        </p>
+      </header>
+
+      <div class="split split-tight">
+        <figure class="fig-panel reveal">
+          <img src="assets/img/failure.png" alt="Diagnosis target masking pada 2026-12-03" data-zoom>
+          <figcaption>2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB sehingga hanya 3 piksel lolos
+             (batas 5 px). Dengan censoring objek terang, 32 piksel lolos.</figcaption>
+        </figure>
+        <div class="reveal">
+          <h3 class="sub">ML tidak mengalahkan satu ambang</h3>
+          <p class="small">Diuji dengan leave-one-date-out pada set pengembangan dan sekali pada set uji.</p>
+          <table class="tbl">
+            <thead><tr><th>Model</th><th>F1 pengembangan</th><th>F1 set uji</th></tr></thead>
+            <tbody>
+              <tr><td>Aturan VH (pipeline)</td><td><strong>0,89</strong></td><td><strong>0,95</strong></td></tr>
+              <tr><td>Regresi logistik, 2 fitur</td><td>0,89</td><td>0,95</td></tr>
+              <tr><td>Regresi logistik, semua fitur</td><td>0,89</td><td>0,95</td></tr>
+              <tr><td>Random forest, semua fitur</td><td>0,82</td><td>0,95</td></tr>
+            </tbody>
+          </table>
+          <p class="small muted">Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis.</p>
+        </div>
+      </div>
+
+      <div class="note-bar reveal">
+        <span class="note-k">Keterbatasan</span>
+        <p>33 kapal utama berlabel dan tanpa data AIS; resolusi 10 m membuat kapal di bawah 20–30 m
+           hanya berupa beberapa piksel; pelabel set uji sudah pernah melihat peta akhir sehingga tidak sepenuhnya buta.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DOKUMEN ============ -->
+  <section class="sec" id="dokumen">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">06 · Dokumen</p>
+        <h2>Baca, jalankan, ulangi</h2>
+        <p class="sec-lead">Seluruh berkas proyek ada di repository. Data citra mentah tidak masuk Git.</p>
+      </header>
+
+      <div class="docs">
+        <a class="doc reveal" href="assets/Ship-Traffic-Panduan.pdf">
+          <span class="doc-kind">PDF · 39 halaman</span>
+          <h3>Buku Panduan</h3>
+          <p>Dari akuisisi Sentinel-1, pelabelan kebenaran dasar, sampai evaluasi dan peta akhir.</p>
+          <span class="doc-go">Buka</span>
+        </a>
+        <a class="doc reveal" href="assets/Ship-Traffic-Proses-dan-Alasan.pdf">
+          <span class="doc-kind">PDF</span>
+          <h3>Proses dan Alasan</h3>
+          <p>Setiap tahap pipeline, pilihan yang diuji, dan bukti yang mendasari keputusan.</p>
+          <span class="doc-go">Buka</span>
+        </a>
+        <a class="doc reveal" href="assets/Ship-Traffic-Presentasi.pptx">
+          <span class="doc-kind">PPTX</span>
+          <h3>Deck Presentasi</h3>
+          <p>Versi presentasi dari isi halaman ini, siap dipakai di kelas.</p>
+          <span class="doc-go">Unduh</span>
+        </a>
+        <a class="doc reveal" href="https://github.com/muhammadzaini213/Ship-Traffic">
+          <span class="doc-kind">GitHub</span>
+          <h3>Repository</h3>
+          <p>Notebook 00–06, modul <code>src/</code>, skrip, tabel hasil, dan kebenaran dasar.</p>
+          <span class="doc-go">Kunjungi</span>
+        </a>
+      </div>
+
+      <div class="cmd reveal">
+        <div class="cmd-head">
+          <span>Menjalankan pipeline</span>
+          <span class="cmd-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <pre><code>pip install -r requirements.txt
+python scripts/s1_download.py search      <span class="cm"># isi scene_table.csv dari CDSE</span>
+python scripts/s1_download.py download    <span class="cm"># unduh potongan AOI ke data/raw/</span>
+jupyter lab                               <span class="cm"># jalankan notebook 01 → 06 berurutan</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TIM ============ -->
+  <section class="sec sec-alt" id="tim">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Kelompok 9B</p>
+        <h2>Tiga orang, satu pipeline</h2>
+      </header>
+      <ul class="team">
+        <li class="reveal"><span class="team-name">Muhammad Athif Azzaky</span><span class="team-nim">11231052</span></li>
+        <li class="reveal"><span class="team-name">Muhammad Zaini</span><span class="team-nim">11241064</span></li>
+        <li class="reveal"><span class="team-name">Terrano Jazil Fadiatmoko</span><span class="team-nim">11241082</span></li>
+      </ul>
+      <p class="small muted reveal">Algoritma inti Otsu dan CFAR ditulis sendiri oleh mahasiswa di
+        <code>src/otsu.py</code> dan <code>src/cfar.py</code>. Kebenaran dasar dilabel manual,
+        dengan pemeriksaan silang buta (kesepakatan positif 0,88).</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-title">Deteksi Trafik Kapal Masalembo</p>
+      <p class="small muted">Tugas Besar Pengolahan Citra Digital, Institut Teknologi Kalimantan, Gasal 2026/2027.</p>
+    </div>
+    <p class="small muted">Contains modified Copernicus Sentinel data 2026.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Perbesar gambar" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Tutup">&times;</button>
+  <img id="lbImg" alt="">
+  <p class="lb-cap" id="lbCap"></p>
+</div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
