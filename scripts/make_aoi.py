@@ -1,7 +1,7 @@
 """Membuat AOI persegi 20 x 20 km (dalam UTM) dan menyimpannya sebagai GeoJSON EPSG:4326.
 
 Pemakaian:
-    python scripts/make_aoi.py --lon 114.43 --lat -5.55 --size-km 20
+    python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # AOI kelompok
 
 Kotak dibentuk di UTM zona 50S (EPSG:32750) agar sisi-sisinya tepat 20 km,
 lalu sudut-sudutnya diubah ke lon/lat WGS84 untuk disimpan.
@@ -18,8 +18,8 @@ UTM_EPSG = 32750  # UTM zona 50S, mencakup 114-120 BT
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lon", type=float, default=114.43, help="bujur pusat AOI")
-    ap.add_argument("--lat", type=float, default=-5.55, help="lintang pusat AOI")
+    ap.add_argument("--lon", type=float, default=114.5576, help="bujur pusat AOI (bawaan: AOI kelompok)")
+    ap.add_argument("--lat", type=float, default=-5.2161, help="lintang pusat AOI (bawaan: AOI kelompok)")
     ap.add_argument("--size-km", type=float, default=20.0)
     ap.add_argument("--out", default="aoi/aoi.geojson")
     args = ap.parse_args()

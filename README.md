@@ -43,20 +43,22 @@ source .venv/bin/activate                                    # 4. aktifkan envir
 pip install -r requirements.txt                              # 5. pasang pustaka
 ```
 
-> Google Colab: buka `notebooks/00_masalembo_ship_traffic.ipynb` (seluruh tahap dalam satu notebook) atau notebook terpisah 01–06. Sel pertama mendeteksi Colab, me-mount Drive, dan memasang pustaka. Data: ekstrak `Ship-Traffic-dataset.zip` ke MyDrive lalu isi nama foldernya di sel Pengaturan.
+> Google Colab: buka `notebooks/00_masalembo_ship_traffic.ipynb` (seluruh tahap dalam satu notebook) atau notebook terpisah 01–06. Sel pertama mendeteksi Colab, me-mount Drive, dan memasang pustaka. Data: buka folder Drive kelompok (tautan di bagian Usage, akun institusi), tambahkan pintasannya ke MyDrive, lalu isi nama folder itu di sel Pengaturan. Cukup folder `raw/`; notebook 02 membuat `processed/` di folder yang sama, jadi perlu akses Editor.
 
 ## Usage
 
 ### Unduh citra
 
 ```bash
-python scripts/make_aoi.py                 # 1. buat aoi/aoi.geojson (20 x 20 km)
+python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # 1. AOI kelompok (sudah ada di repo)
 python scripts/s1_download.py search       # 2. isi data/scene_table.csv dari katalog CDSE (tanpa login)
 cp .env.example .env                       # 3. isi CDSE_CLIENT_ID dan CDSE_CLIENT_SECRET
 python scripts/s1_download.py download     # 4. unduh potongan AOI per tanggal ke data/raw/
 ```
 
-> GeoTIFF mentah tidak masuk Git. Salinan dataset: `TODO_TAUTAN_GOOGLE_DRIVE_DATASET`.
+> Anggota kelompok **tidak perlu mengunduh ulang**: `aoi/aoi.geojson` sudah ada di repo, dan citra cukup disalin dari `raw/` di `Ship-Traffic-dataset.zip` ke `data/raw/`. Pastikan `data/raw/` berisi citra AOI kelompok, bukan unduhan lama dari AOI lain.
+>
+> GeoTIFF mentah tidak masuk Git. Salinan dataset: [folder Google Drive](https://drive.google.com/drive/folders/12A_iHhy28JFPORsoAK2LcWTwFo-6Ot0b) (akses terbatas akun institusi).
 
 ### Jalankan pipeline
 
@@ -76,9 +78,13 @@ jupyter lab                                # 1. buka Jupyter
 
 ```bash
 python scripts/labeling_server.py --labeler "Nama" --dates 20260712 20260724   # 1. pelabel pertama
-python scripts/labeling_server.py --labeler "Nama" --review                    # 2. pemeriksa silang
+python scripts/labeling_server.py --labeler "Nama" --csv ground_truth/ground_truth_nama.csv \
+    --progress ground_truth/labeling_progress_nama.json                        # 2. pelabel kedua (buta, berkas terpisah)
 # buka http://127.0.0.1:8765                                                   # 3. pindai 25 petak per tanggal
+python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv       # 4. kesepakatan antar-pelabel + cek AOI
 ```
+
+> Pemeriksaan silang buta oleh pelabel kedua (Athif): dari 33 kapal utama dan 26 kapal pelabel kedua, 26 sama (kesepakatan positif 0,88), tanpa satu pun kapal yang dilabel bukan_kapal oleh pelabel lain. Rincian di `ground_truth/README.md`.
 
 > Panel kedua di samping VV menampilkan data mentah yang sama sebagai VV berwarna, VH, atau komposit VV/VH. Hasil detektor tidak pernah ditampilkan.
 
@@ -142,13 +148,15 @@ Ship-Traffic/
 │   └── processed/                   # keluaran notebook 02-03 (tidak masuk Git)
 ├── ground_truth/
 │   ├── ground_truth.csv             # 295 titik manual: kapal / bukan_kapal / ragu
+│   ├── ground_truth_athif.csv       # pelabelan buta pemeriksa silang (kesepakatan positif 0,88)
 │   └── README.md                    # pedoman pelabelan
 ├── notebooks/                       # alur kerja 01-06 + 00 (semua tahap dalam satu notebook)
 ├── scripts/
 │   ├── make_aoi.py                  # pembuat AOI persegi UTM
 │   ├── s1_download.py               # pencarian katalog dan unduhan CDSE
 │   ├── cari_aoi_ramai.py            # penyaringan AOI terpadat
-│   └── labeling_server.py           # alat pelabelan berbasis browser
+│   ├── labeling_server.py           # alat pelabelan berbasis browser
+│   └── kesepakatan_pelabel.py       # kesepakatan antar-pelabel dan cek AOI
 ├── src/
 │   ├── cfar.py                      # CA-CFAR (implementasi mahasiswa)
 │   ├── otsu.py                      # Otsu (implementasi mahasiswa)
@@ -159,7 +167,10 @@ Ship-Traffic/
 │   └── config.py                    # seluruh parameter
 ├── tests/                           # uji unit CFAR dan Otsu
 ├── results/                         # figures/, tables/, maps/
-└── docs/                            # proposal, log kontribusi, pengungkapan AI
+└── docs/
+    ├── user-guide/                  # Buku Panduan (PDF): cara menjalankan proyek
+    ├── proses/                      # Proses dan Alasan (PDF): setiap tahap dan alasan pemilihannya
+    └── *.md                         # proposal, log kontribusi, pengungkapan AI, atribusi
 ```
 
 > Algoritma inti Otsu dan CFAR ditulis sendiri oleh mahasiswa di `src/otsu.py` dan `src/cfar.py`.

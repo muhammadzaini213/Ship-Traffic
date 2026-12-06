@@ -11,7 +11,7 @@ Lakukan pelabelan manual untuk sekitar 100–200 objek kapal pada citra yang dip
 - `second_labeler`
 - `label_awal` (diisi otomatis oleh alat labeling bila pemeriksa mengubah label pelabel pertama)
 
-Kolom `second_labeler` digunakan untuk pemeriksaan silang oleh pelabel kedua. Jelaskan di proposal atau dokumen ini: aturan batas objek, sumber citra yang dilabeli, proses resolusi perbedaan, dan pembatasan interpretasi visual.
+Kolom `second_labeler` disediakan untuk mode pemeriksa (`--review`) dan pada berkas akhir kosong, karena pemeriksaan silang dilakukan secara buta pada berkas terpisah (`ground_truth_athif.csv`, lihat tinjauan di bawah). Kolom `label_awal` menyimpan label sebelum tinjauan ulang.
 
 ## Metode
 
@@ -38,6 +38,16 @@ Gelombang pertama (**set pengembangan**, enam tanggal): lima tanggal laut normal
    Perubahan ke dua arah: sebagian membuat pipeline tampak lebih baik (objek kecil di dekat kapal besar), sebagian
    lebih buruk (tiga kapal ber-VH lemah yang ditolak konfirmasi VH). Karena pelabel sudah melihat hasil evaluasi,
    tinjauan ini tidak buta dan disebut sebagai keterbatasan.
+   **Pemeriksaan silang oleh pelabel kedua (buta):** Athif melabeli ke-12 tanggal secara independen dengan berkas
+   terpisah (`ground_truth_athif.csv`, 272 titik di luar zona tepi), tanpa melihat label utama maupun hasil pipeline.
+   Perbandingan dengan `python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv`
+   (`results/tables/03_kesepakatan_pelabel.csv`, `03_beda_pelabel.csv`): dari 33 kapal utama dan 26 kapal Athif,
+   26 sama (kesepakatan positif 0,88). Tidak ada kapal yang dilabel bukan_kapal oleh pelabel lain; perbedaan
+   hanya 5 kapal yang ditandai `ragu` oleh Athif (#6, #19, #232, #295, #296) dan 2 kapal yang tidak ditandainya
+   (#20, #25, laut tenang 2026-12-03). Hampir semuanya objek yang juga berubah pada tinjauan ulang, yaitu objek kecil
+   yang memang ambigu. Cohen's kappa tidak dihitung karena titik bukan_kapal tiap pelabel adalah sampel laut acak
+   yang tidak berimpit. Label utama tidak diubah berdasarkan perbandingan ini. Satu berkas pelabelan anggota lain
+   dibuat pada citra AOI lain (pusat bawaan lama `make_aoi.py`), gagal cek AOI skrip, dan tidak dipakai.
 2. Alternatif tanpa server: jalankan `python scripts/buat_petak_labeling.py` untuk membuat grid 4 × 4 petak berukuran 500 × 500 piksel per tanggal di `results/labeling/<tanggal>/`. Setiap petak diberi sumbu koordinat piksel absolut dan stretch tetap −28 sampai −2 dB.
 3. Alternatif lain: buka GeoTIFF mentah di QGIS dan atur stretch dB dengan rentang yang sama.
 4. Pindai **seluruh petak**, bukan hanya kandidat detektor, agar recall tidak bias. Kandidat CFAR hanya boleh dipakai sebagai pembanding setelah pemindaian selesai.
@@ -67,14 +77,14 @@ id,date,row,col,label,labeler,second_labeler,label_awal
 2,2026-08-29,300,450,bukan_kapal,A,B,
 ```
 
-`id` unik dan berurutan. `date` memakai format `YYYY-MM-DD`. `labeler` dan `second_labeler` berisi inisial pelabel. Baris `ragu` yang belum diputuskan tidak dihapus, tetapi tidak dipakai pada evaluasi utama.
+`id` unik dan berurutan. `date` memakai format `YYYY-MM-DD`. `labeler` dan `second_labeler` berisi nama pelabel. Baris `ragu` yang belum diputuskan tidak dihapus, tetapi tidak dipakai pada evaluasi utama.
 
 ## Keterbatasan
 
 - Resolusi piksel 10 m membuat kapal kecil (di bawah sekitar 20–30 m) hanya tampak sebagai beberapa piksel atau bahkan satu piksel, sehingga mudah tertukar dengan noise laut.
 - Sidelobe, bayangan, dan *ghost* dari target kuat dapat muncul sebagai titik terang terpisah; pusat objek harus ditentukan secara konsisten agar pencocokan tidak bias.
 - Laut tenang menurunkan clutter sehingga ambang detektor menjadi lebih rendah; objek yang sama dapat terlihat berbeda antartanggal.
-- Kapal yang bergerak meninggalkan wake dan dapat terpecah menjadi beberapa komponen; aturan satu baris per kapal perlu disepakati saat pemeriksaan silang.
+- Kapal yang bergerak meninggalkan wake dan dapat terpecah menjadi beberapa komponen; aturannya: setiap objek terpisah yang tampak sebagai kapal dicatat satu baris, termasuk objek kecil di dekat kapal besar (kemungkinan pasangan kapal tunda dan tongkang).
 - Posisi pusat objek bergantung pada interpretasi visual, sehingga toleransi pencocokan (misalnya 3–5 piksel) harus ditetapkan sebelum evaluasi.
-- Pelabelan manual tidak bebas dari kelelahan dan bias; karena itu pemeriksaan silang dan pencatatan `ragu` wajib dilakukan.
+- Pelabelan manual tidak bebas dari kelelahan dan bias; karena itu dilakukan pemeriksaan silang buta (kesepakatan positif 0,88) dan objek yang meragukan diberi label `ragu`.
 - Kondisi atmosfer, sudut datang, dan arah kapal memengaruhi tampilan target; label hanya berlaku untuk tanggal dan scene yang dilabeli.
