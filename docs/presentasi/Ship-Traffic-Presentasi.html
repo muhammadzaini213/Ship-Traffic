@@ -156,7 +156,7 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <div class="head">AOI terpadat tanpa daratan</div>
     <div class="body">
       <div class="figure mat"><img src="img/aoi.jpg" alt="Penyaringan kandidat AOI"></div>
-      <p class="figcap">Penyaringan 100 × 100 km (piksel 40 m, 9 tanggal): usulan 2 punya 34 kandidat kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.</p>
+      <p class="figcap">Overview 100 × 100 km (piksel 40 m, 9 tanggal), tiap kotak kandidat 20 × 20 km: usulan 2 punya 34 kandidat kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.</p>
     </div>
     <aside class="notes">Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena seluruhnya laut.</aside>
   </section>
@@ -165,7 +165,7 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <div class="head">Latar laut berubah hingga 10 dB</div>
     <div class="body">
       <div class="figure mat"><img src="img/quicklook.jpg" alt="Dua belas tanggal VV"></div>
-      <p class="figcap">Median laut VV −15,9 sampai −26,3 dB. Ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang harus adaptif.</p>
+      <p class="figcap">Tiap panel satu AOI 20 × 20 km. Median laut VV −15,9 sampai −26,3 dB; ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang harus adaptif.</p>
     </div>
     <aside class="notes">Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah.</aside>
   </section>
@@ -188,7 +188,7 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <div class="head">Otsu meloloskan 60% piksel</div>
     <div class="body">
       <div class="figure mat"><img src="img/otsu_cfar.jpg" alt="Otsu dan CFAR pada 2026-08-29"></div>
-      <p class="figcap">2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.</p>
+      <p class="figcap">Tiap panel AOI penuh 20 × 20 km, 2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.</p>
     </div>
     <aside class="notes">Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah median laut.</aside>
   </section>
@@ -201,20 +201,20 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <aside class="notes">Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai 1e-5 (30–35 objek). Closing memakai disk radius 1.</aside>
   </section>
 
-  <section class="slide frame" data-title="Label dibuat tanpa melihat detektor">
-    <div class="head">Label dibuat tanpa melihat detektor</div>
+  <section class="slide frame" data-title="Titik label jatuh pada objek CFAR">
+    <div class="head">Titik label jatuh pada objek CFAR</div>
     <div class="body">
-      <div class="figure mat"><img src="img/labeling.jpg" alt="Alat pelabelan dua panel"></div>
-      <p class="figcap">Alat pelabelan: 25 petak dipindai per tanggal; panel kedua hanya membantu mata, pipeline tetap memakai VV/VH mentah.</p>
+      <div class="figure mat"><img src="img/labeling.jpg" alt="Tampilan pelabelan dan hasil CFAR pada potongan yang sama"></div>
+      <p class="figcap">Tiap potongan 81 × 81 px (810 m), dibuat setelah pelabelan untuk pengecekan: titik label (+) jatuh pada objek CFAR dan panjangnya terbaca.</p>
     </div>
-    <aside class="notes">Pelabel tidak melihat keluaran CFAR, jadi label tidak bias ke detektor.</aside>
+    <aside class="notes">Gambar ini pengecekan setelah pelabelan selesai. Saat melabel, tiap tanggal dipindai per petak 4 × 4 km (25 petak) tanpa melihat keluaran CFAR, jadi label tidak bias ke detektor.</aside>
   </section>
 
   <section class="slide frame" data-title="Labelnya bisa dipercaya?">
     <div class="head">Kebenaran Dasar</div>
     <div class="body">
       <div class="sub">Labelnya bisa dipercaya?</div>
-      <ul class="bullets"><li>295 titik: 34 kapal dan 261 bukan kapal</li><li>Set pengembangan: 6 tanggal pertama</li><li>Set uji: 6 tanggal, dilabel setelah pipeline dibekukan</li><li>Kesepakatan dengan pemeriksa buta 0,88</li></ul>
+      <ul class="bullets"><li>Dilabel per petak 4 × 4 km tanpa melihat detektor</li><li>295 titik: 34 kapal dan 261 bukan kapal</li><li>Set pengembangan: 6 tanggal pertama</li><li>Set uji: 6 tanggal, dilabel setelah pipeline dibekukan</li><li>Kesepakatan dengan pemeriksa buta 0,88</li></ul>
     </div>
     <aside class="notes">Pemeriksa buta (Athif) menandai 26 kapal; 26 dari 33 kapal utama sama. Tidak ada kapal yang dilabel bukan kapal oleh pelabel lain.</aside>
   </section>
@@ -263,7 +263,7 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <div class="head">Kapal kecil tertutup kapal terang</div>
     <div class="body">
       <div class="figure mat"><img src="img/failure.jpg" alt="Diagnosis target masking"></div>
-      <p class="figcap">2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px). Dengan censoring objek terang: 32 piksel lolos.</p>
+      <p class="figcap">Potongan 120 × 120 px (1,2 km), 2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px); dengan censoring objek terang 32 piksel lolos.</p>
     </div>
     <aside class="notes">Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final.</aside>
   </section>
@@ -281,7 +281,7 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
     <div class="head">32 kapal dalam 12 akuisisi</div>
     <div class="body">
       <div class="figure mat"><img src="img/peta.jpg" alt="Peta akhir trafik kapal"></div>
-      <p class="figcap">Rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.</p>
+      <p class="figcap">AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.</p>
     </div>
     <aside class="notes">Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap.</aside>
   </section>

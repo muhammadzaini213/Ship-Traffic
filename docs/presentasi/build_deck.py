@@ -85,13 +85,13 @@ S = [
              "AOI 20 × 20 km, piksel 10 m, UTM zona 50S",
              "Pusat AOI 114,5576 BT, 5,2161 LS"]),
     figure("AOI terpadat tanpa daratan", "aoi.jpg", "Penyaringan kandidat AOI",
-           "Penyaringan 100 × 100 km (piksel 40 m, 9 tanggal): usulan 2 punya 34 kandidat kapal dan 0% daratan; "
-           "AOI awal di Pulau Masalembo hanya 18.",
+           "Overview 100 × 100 km (piksel 40 m, 9 tanggal), tiap kotak kandidat 20 × 20 km: usulan 2 punya 34 kandidat "
+           "kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.",
            "Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena "
            "seluruhnya laut."),
     figure("Latar laut berubah hingga 10 dB", "quicklook.jpg", "Dua belas tanggal VV",
-           "Median laut VV −15,9 sampai −26,3 dB. Ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang "
-           "harus adaptif.",
+           "Tiap panel satu AOI 20 × 20 km. Median laut VV −15,9 sampai −26,3 dB; ambang tetap −10 dB memberi 0–196 "
+           "kandidat per tanggal, jadi ambang harus adaptif.",
            "Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah."),
     content("Prapemrosesan", "Apa yang disiapkan?", None,
             ["Skala dB untuk tampilan, CFAR tetap pada nilai linear",
@@ -104,8 +104,8 @@ S = [
 
     cover("Metode Deteksi"),
     figure("Otsu meloloskan 60% piksel", "otsu_cfar.jpg", "Otsu dan CFAR pada 2026-08-29",
-           "2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul "
-           "pada kapal.",
+           "Tiap panel AOI penuh 20 × 20 km, 2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai "
+           "274 piksel yang mengumpul pada kapal.",
            "Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah "
            "median laut."),
     table("Parameter CFAR", ["Parameter", "Nilai", "Alasan"], [
@@ -117,12 +117,14 @@ S = [
         ["Morfologi", "closing, ≥ 5 px", "Satukan fragmen, buang speckle"]],
         "Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai "
         "1e-5 (30–35 objek). Closing memakai disk radius 1."),
-    figure("Label dibuat tanpa melihat detektor", "labeling.jpg", "Alat pelabelan dua panel",
-           "Alat pelabelan: 25 petak dipindai per tanggal; panel kedua hanya membantu mata, pipeline tetap memakai "
-           "VV/VH mentah.",
-           "Pelabel tidak melihat keluaran CFAR, jadi label tidak bias ke detektor."),
+    figure("Titik label jatuh pada objek CFAR", "labeling.jpg", "Tampilan pelabelan dan hasil CFAR pada potongan yang sama",
+           "Tiap potongan 81 × 81 px (810 m), dibuat setelah pelabelan untuk pengecekan: titik label (+) jatuh pada "
+           "objek CFAR dan panjangnya terbaca.",
+           "Gambar ini pengecekan setelah pelabelan selesai. Saat melabel, tiap tanggal dipindai per petak 4 × 4 km "
+           "(25 petak) tanpa melihat keluaran CFAR, jadi label tidak bias ke detektor."),
     content("Kebenaran Dasar", "Labelnya bisa dipercaya?", None,
-            ["295 titik: 34 kapal dan 261 bukan kapal",
+            ["Dilabel per petak 4 × 4 km tanpa melihat detektor",
+             "295 titik: 34 kapal dan 261 bukan kapal",
              "Set pengembangan: 6 tanggal pertama",
              "Set uji: 6 tanggal, dilabel setelah pipeline dibekukan",
              "Kesepakatan dengan pemeriksa buta 0,88"],
@@ -151,16 +153,16 @@ S = [
             "Set uji kecil (9 kapal), jadi ketidakpastiannya besar, tetapi tidak ada tanda pipeline hanya cocok untuk "
             "tanggal pengembangan."),
     figure("Kapal kecil tertutup kapal terang", "failure.jpg", "Diagnosis target masking",
-           "2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px). "
-           "Dengan censoring objek terang: 32 piksel lolos.",
+           "Potongan 120 × 120 px (1,2 km), 2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel "
+           "lolos (batas 5 px); dengan censoring objek terang 32 piksel lolos.",
            "Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final."),
     figure("ML tidak mengalahkan satu ambang VH", "ml.jpg", "Perbandingan aturan VH dan model ML",
            "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; "
            "random forest F1 0,82.",
            "Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis."),
     figure("32 kapal dalam 12 akuisisi", "peta.jpg", "Peta akhir trafik kapal",
-           "Rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per "
-           "akuisisi.",
+           "AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang "
+           "pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.",
            "Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap."),
     content("Kesimpulan", "Jadi apa hasilnya?", None,
             ["F1 0,91 pada 12 tanggal, 0,95 pada set uji",
