@@ -76,7 +76,7 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">Ringkasan</p>
-        <h2>Satu ambang global gagal, ambang lokal berhasil</h2>
+        <h2>Hasil deteksi pada 12 akuisisi</h2>
         <p class="sec-lead">
           Kapal hanya sekitar 0,001% piksel, sehingga histogram didominasi laut dan Otsu
           meloloskan puluhan ribu piksel. CA-CFAR menyesuaikan ambang pada latar lokal,
@@ -120,10 +120,10 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">01 · Data dan AOI</p>
-        <h2>Radar, bukan optik</h2>
+        <h2>Citra Sentinel-1 dan area kajian</h2>
         <p class="sec-lead">
-          SAR menembus awan dan bekerja malam, cocok untuk pemantauan rutin. AOI dipilih
-          sebagai kandidat terpadat yang seluruhnya laut, tanpa perlu masker pantai.
+          SAR tidak terpengaruh tutupan awan dan tidak memerlukan cahaya matahari. AOI dipilih
+          sebagai kandidat terpadat yang seluruhnya laut, sehingga tidak perlu masker daratan.
         </p>
       </header>
 
@@ -147,7 +147,7 @@
         </figure>
       </div>
 
-      <h3 class="sub reveal">Dua belas tanggal, dua set</h3>
+      <h3 class="sub reveal">Pembagian set pengembangan dan set uji</h3>
       <p class="small reveal">Klik tanggal untuk melihat hasil akhir pipeline pada tanggal itu.</p>
       <div class="timeline reveal" id="timeline" role="group" aria-label="Tanggal akuisisi"></div>
       <div class="tl-detail" id="tlDetail" aria-live="polite"></div>
@@ -159,7 +159,7 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">02 · Pipeline</p>
-        <h2>Tujuh tahap, satu arah</h2>
+        <h2>Tahapan pengolahan citra</h2>
         <p class="sec-lead">
           Tiap notebook membaca keluaran sebelumnya. Pilih tahap untuk melihat apa yang
           dikerjakan, parameter yang dipakai, dan berkas yang dihasilkan.
@@ -176,10 +176,10 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">03 · Metode</p>
-        <h2>Mengapa CFAR, dan mengapa VH</h2>
+        <h2>Segmentasi CFAR dan konfirmasi VH</h2>
         <p class="sec-lead">
-          Latar laut berubah hingga 10 dB antartanggal, jadi ambang global tidak bisa dipakai.
-          Setelah morfologi, precision masih 0,35 — konfirmasi VH yang menutup celah itu.
+          Latar laut berubah hingga 10 dB antartanggal sehingga ambang global tidak dapat dipakai.
+          Setelah morfologi precision masih 0,35; konfirmasi VH menaikkannya menjadi 0,94.
         </p>
       </header>
 
@@ -210,7 +210,7 @@
 
         <article class="card reveal">
           <span class="card-tag">Konfirmasi</span>
-          <h3>Ambang VH dari teori, bukan label</h3>
+          <h3>Ambang VH dari model CFAR</h3>
           <p>Objek dipertahankan hanya bila puncak VH juga lolos ambang CFAR Gamma yang sama.
              Baja kapal mendepolarisasi; laut tidak.</p>
           <p class="big-num">59 → 2 <span>alarm palsu</span></p>
@@ -236,7 +236,7 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">04 · Hasil</p>
-        <h2>F1 naik dari 0,52 ke <span class="hl">0,91</span></h2>
+        <h2>F1 akhir <span class="hl">0,91</span> pada 12 tanggal</h2>
         <p class="sec-lead">
           Pilih tahap untuk melihat bagaimana precision, recall, dan F1 bergerak pada
           12 tanggal berlabel. Angka dihitung langsung dari TP, FP, dan FN tiap tahap.
@@ -258,7 +258,7 @@
           <figcaption>Precision, recall, dan F1 tiap tahap pada 12 tanggal berlabel.</figcaption>
         </figure>
         <div class="reveal">
-          <h3 class="sub">Set pengembangan vs set uji</h3>
+          <h3 class="sub">Metrik set pengembangan dan set uji</h3>
           <p class="small">Set uji dilabel setelah pipeline dibekukan, jadi tidak dipakai untuk keputusan desain apa pun.</p>
           <table class="tbl">
             <thead><tr><th>Set</th><th>Kapal</th><th>P</th><th>R</th><th>F1</th></tr></thead>
@@ -279,7 +279,7 @@
              (0–8) atau 0,72 deteksi per 100 km².</figcaption>
         </figure>
         <div class="reveal">
-          <h3 class="sub">Yang tersisa</h3>
+          <h3 class="sub">Sisa kesalahan</h3>
           <ul class="bullets tight">
             <li>2 alarm palsu: potongan kapal panjang yang terbelah</li>
             <li>3 kapal terlewat ber-VH lemah, dua di antaranya di laut tenang 2026-12-03</li>
@@ -297,9 +297,10 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">05 · Analisis</p>
-        <h2>Kegagalan yang bisa dijelaskan</h2>
+        <h2>Analisis kesalahan dan perbandingan model</h2>
         <p class="sec-lead">
-          Setiap sisa kesalahan punya penyebab fisis yang bisa ditunjuk, bukan sekadar angka.
+          Setiap sisa kesalahan dianalisis penyebabnya, lalu dibandingkan dengan hasil
+          klasifikasi machine learning pada objek yang sama.
         </p>
       </header>
 
@@ -310,7 +311,7 @@
              (batas 5 px). Dengan censoring objek terang, 32 piksel lolos.</figcaption>
         </figure>
         <div class="reveal">
-          <h3 class="sub">ML tidak mengalahkan satu ambang</h3>
+          <h3 class="sub">Perbandingan dengan model ML</h3>
           <p class="small">Diuji dengan leave-one-date-out pada set pengembangan dan sekali pada set uji.</p>
           <table class="tbl">
             <thead><tr><th>Model</th><th>F1 pengembangan</th><th>F1 set uji</th></tr></thead>
@@ -338,7 +339,7 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">06 · Dokumen</p>
-        <h2>Baca, jalankan, ulangi</h2>
+        <h2>Dokumentasi dan berkas proyek</h2>
         <p class="sec-lead">Seluruh berkas proyek ada di repository. Data citra mentah tidak masuk Git.</p>
       </header>
 
@@ -387,7 +388,7 @@ jupyter lab                               <span class="cm"># jalankan notebook 0
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">Kelompok 9B</p>
-        <h2>Tiga orang, satu pipeline</h2>
+        <h2>Anggota kelompok</h2>
       </header>
       <ul class="team">
         <li class="reveal"><span class="team-name">Muhammad Athif Azzaky</span><span class="team-nim">11231052</span></li>

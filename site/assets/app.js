@@ -229,43 +229,43 @@
   /* ---------------- stepper ---------------- */
   var STEPS = [
     {
-      no: '01', name: 'Eksplorasi', title: 'Melihat data sebelum memutuskan',
+      no: '01', name: 'Eksplorasi', title: 'Eksplorasi citra',
       body: 'Statistik kanal, histogram, dan konsistensi antartanggal. Median laut VV bergerak dari −15,9 sampai −26,3 dB, sehingga ambang tetap tidak mungkin dipakai. Tiga tanggal November–Desember ditandai sebagai laut sangat tenang.',
       out: ['statistik kanal VV/VH', 'kandidat target per tanggal', 'parameter awal CFAR'],
       note: 'Ambang tetap −10 dB memberi 0 sampai 196 kandidat per tanggal.'
     },
     {
-      no: '02', name: 'Prapemrosesan', title: 'Menyiapkan citra tanpa merusak statistik',
+      no: '02', name: 'Prapemrosesan', title: 'Prapemrosesan citra',
       body: 'Intensitas diubah ke dB untuk tampilan, tepi 40 px dibuang karena cincin latar CFAR tidak lengkap di sana, dan laut tenang ditandai (median VV di bawah −20 dB). Filter Lee 7×7 dipilih untuk tampilan; CFAR tetap memakai citra asli.',
       out: ['S1_*_VV_prep.tif', 'mask_analisis.tif', 'perbandingan Lee vs median'],
       note: 'Median 7×7 memangkas kontras 10,4 dB dan menghapus kapal kecil.'
     },
     {
-      no: '03', name: 'Segmentasi', title: 'CA-CFAR dibanding Otsu',
+      no: '03', name: 'Segmentasi', title: 'Segmentasi CFAR dan Otsu',
       body: 'Ambang lokal dari rerata cincin training dengan model clutter Gamma (ENL 3,7, Pfa 1e-6), kotak pelindung 21 px dan training 85 px. Otsu dijalankan pada AOI yang sama sebagai baseline ambang global.',
       out: ['S1_*_VV_label.tif', '03_deteksi.csv', 'sensitivitas Pfa dan jendela'],
       note: 'CFAR mentah: 1.592 deteksi. Otsu: 105.275 deteksi.'
     },
     {
-      no: '04', name: 'Morfologi', title: 'Menyatukan fragmen, membuang speckle',
+      no: '04', name: 'Morfologi', title: 'Morfologi dan komponen terhubung',
       body: 'Closing dengan disk radius 1 menyatukan bagian kapal yang terpecah, lalu komponen lebih kecil dari 5 piksel dibuang. Hasilnya 92 objek dari 1.592 deteksi mentah.',
       out: ['komponen terhubung berlabel', 'jumlah objek per tanggal'],
       note: 'Closing radius 1 dipilih agar dua kapal berdekatan tidak ikut tergabung.'
     },
     {
-      no: '05', name: 'Fitur', title: 'Ukuran fisik, bukan piksel',
+      no: '05', name: 'Fitur', title: 'Fitur objek dalam satuan meter',
       body: 'Setiap objek dihitung panjang, luas, rasio sumbu, kontras VV/VH, dan tekstur GLCM 32 tingkat pada potongan 21 × 21 px. Semua panjang dan luas dikonversi ke meter, kontras ke dB.',
       out: ['04_fitur_objek.csv', '04_seleksi_fitur.csv'],
       note: 'Fitur ini juga dipakai eksperimen ML di notebook 06.'
     },
     {
-      no: '06', name: 'Konfirmasi VH', title: 'Langkah paling menentukan',
-      body: 'Objek dipertahankan hanya bila puncak VH juga lolos ambang CFAR Gamma yang sama (Pfa dan ENL identik). Ambangnya diambil dari teori, bukan di-tuning dari label.',
+      no: '06', name: 'Konfirmasi VH', title: 'Konfirmasi objek pada kanal VH',
+      body: 'Objek dipertahankan hanya bila puncak VH juga lolos ambang CFAR Gamma yang sama. Pfa dan ENL mengikuti detektor; ambang tidak di-tuning dari label kebenaran dasar.',
       out: ['objek terkonfirmasi per tanggal', 'kontras VV/VH per objek'],
       note: '59 alarm palsu menjadi 2, dengan harga 3 kapal ber-VH lemah.'
     },
     {
-      no: '07', name: 'Evaluasi', title: 'Metrik, peta, dan diagnosis',
+      no: '07', name: 'Evaluasi', title: 'Evaluasi dan visualisasi',
       body: 'Titik kebenaran dasar dipasangkan satu-satu dengan centroid deteksi dalam radius 100 m. Metrik dihitung per tahap, per set, dan per tanggal, lalu density map 1 km dan peta akhir disusun.',
       out: ['05_metrik_per_tahap.csv', '05_metrik_per_set.csv', 'peta_akhir.png', '05_kapal_final.geojson'],
       note: 'Peta akhir: 32 kapal pada 12 akuisisi.'
