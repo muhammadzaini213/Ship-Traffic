@@ -81,10 +81,10 @@ python scripts/labeling_server.py --labeler "Nama" --dates 20260712 20260724   #
 python scripts/labeling_server.py --labeler "Nama" --csv ground_truth/ground_truth_nama.csv \
     --progress ground_truth/labeling_progress_nama.json                        # 2. pelabel kedua (buta, berkas terpisah)
 # buka http://127.0.0.1:8765                                                   # 3. pindai 25 petak per tanggal
-python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv       # 4. kesepakatan antar-pelabel + cek AOI
+python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv ground_truth/ground_truth_terra.csv  # 4. kesepakatan + cek AOI
 ```
 
-> Pemeriksaan silang buta oleh pelabel kedua (Athif): dari 33 kapal utama dan 26 kapal pelabel kedua, 26 sama (kesepakatan positif 0,88), tanpa satu pun kapal yang dilabel bukan_kapal oleh pelabel lain. Rincian di `ground_truth/README.md`.
+> Pemeriksaan silang buta oleh dua pelabel lain: Athif 26 kapal sama dari 33 dan 26 (kesepakatan positif 0,88), Terra 25 kapal yang semuanya cocok dengan label utama (0,85). Tidak ada kapal yang dilabel bukan_kapal oleh pelabel lain. Rincian di `ground_truth/README.md`.
 
 > Panel kedua di samping VV menampilkan data mentah yang sama sebagai VV berwarna, VH, atau komposit VV/VH. Hasil detektor tidak pernah ditampilkan.
 
@@ -149,6 +149,7 @@ Ship-Traffic/
 ├── ground_truth/
 │   ├── ground_truth.csv             # 295 titik manual: kapal / bukan_kapal / ragu
 │   ├── ground_truth_athif.csv       # pelabelan buta pemeriksa silang (kesepakatan positif 0,88)
+│   ├── ground_truth_terra.csv       # pelabelan buta pemeriksa silang kedua (kesepakatan positif 0,85)
 │   └── README.md                    # pedoman pelabelan
 ├── notebooks/                       # alur kerja 01-06 + 00 (semua tahap dalam satu notebook)
 ├── scripts/

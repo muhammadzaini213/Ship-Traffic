@@ -6,7 +6,7 @@ Contoh:
 
 Setiap berkas pelabel kedua harus dibuat dengan alat labeling pada citra AOI kelompok, memakai berkas terpisah
 (--csv/--progress) supaya pelabelan buta. Titik dicocokkan ke titik kebenaran dasar pada tanggal yang sama dalam
-C.MATCH_TOL_PX piksel; titik di zona tepi C.EDGE_MASK_PX diabaikan seperti pada evaluasi.
+C.MATCH_TOL_PX piksel; titik di zona tepi C.EDGE_MASK_PX diabaikan seperti pada evaluasi, kecuali\nbila pasangannya di luar zona tepi.
 
 Titik bukan_kapal tiap pelabel adalah sampel laut acak yang tidak saling berimpit, sehingga Cohen's kappa tidak
 dapat dihitung. Ukuran yang dipakai: kesepakatan positif (positive specific agreement) pada kelas kapal,
@@ -73,11 +73,16 @@ def cocokkan(a, b):
 
 
 def bandingkan(gt, lain, nama):
-    gt = gt[~di_tepi(gt)]
-    lain = lain[~di_tepi(lain)]
+    # Cocokkan dulu pada semua titik, baru buang zona tepi: kapal di garis batas (mis. kolom 39 vs 40)
+    # tetap berpasangan dan tidak terhitung sebagai beda hanya karena satu klik jatuh di zona tepi.
+    pas = cocokkan(gt, lain)                       # indeks gt -> indeks pelabel kedua
+    gt_tepi, lain_tepi = di_tepi(gt), di_tepi(lain)
+    pas = {ig: il for ig, il in pas.items() if not (gt_tepi[ig] and lain_tepi[il])}
+    pasangan_lain = set(pas.values())
+    gt = gt[~gt_tepi | gt.index.isin(list(pas))]
+    lain = lain[~lain_tepi | lain.index.isin(list(pasangan_lain))]
     kapal_lain = lain[lain.label == "kapal"]
     terang = kontras_puncak(kapal_lain) >= AMBANG_TERANG_DB
-    pas = cocokkan(gt, lain)                       # indeks gt -> indeks pelabel kedua
 
     beda = []
     for ig, rg in gt[gt.label == "kapal"].iterrows():
