@@ -1,4 +1,4 @@
-"""Ekstraksi fitur objek kapal dalam satuan fisik."""
+"""Extraction of ship object features in physical units."""
 
 from typing import Iterable
 
@@ -7,58 +7,58 @@ from skimage.measure import regionprops
 
 
 def area(region: object) -> float:
-    """Mengembalikan luas objek dalam piksel."""
+    """Return the object area in pixels."""
     return float(region.area)
 
 
 def perimeter(region: object, pixel_size_m: float) -> float:
-    """Mengembalikan perimeter objek dalam meter."""
+    """Return the object perimeter in metres."""
     return float(region.perimeter) * pixel_size_m
 
 
 def major_axis_length(region: object, pixel_size_m: float) -> float:
-    """Mengembalikan panjang sumbu utama objek dalam meter."""
+    """Return the major axis length of the object in metres."""
     return float(region.axis_major_length) * pixel_size_m
 
 
 def minor_axis_length(region: object, pixel_size_m: float) -> float:
-    """Mengembalikan panjang sumbu minor objek dalam meter."""
+    """Return the minor axis length of the object in metres."""
     return float(region.axis_minor_length) * pixel_size_m
 
 
 def aspect_ratio(region: object, pixel_size_m: float) -> float:
-    """Mengembalikan rasio sumbu utama terhadap sumbu minor."""
+    """Return the ratio of the major axis to the minor axis."""
     major = major_axis_length(region, pixel_size_m)
     minor = minor_axis_length(region, pixel_size_m)
     return major / minor if minor > 0 else np.nan
 
 
 def eccentricity(region: object) -> float:
-    """Mengembalikan eksentrisitas bentuk objek."""
+    """Return the eccentricity of the object shape."""
     return float(region.eccentricity)
 
 
 def compactness(region: object, pixel_size_m: float) -> float:
-    """Mengembalikan indeks kompaktes berdasarkan perimeter dan luas."""
+    """Return the compactness index based on perimeter and area."""
     area_m2 = area(region) * (pixel_size_m ** 2)
     perimeter_m = perimeter(region, pixel_size_m)
     return (perimeter_m ** 2) / (4 * np.pi * area_m2) if area_m2 > 0 else np.nan
 
 
 def mean_intensity(region: object) -> float:
-    """Mengembalikan intensitas rata-rata objek."""
+    """Return the mean intensity of the object."""
     return float(region.intensity_mean)
 
 
 def shape_features(label_image: np.ndarray, intensity_image: np.ndarray,
                    pixel_size_m: float) -> Iterable[dict]:
-    """Mengembalikan fitur bentuk dan intensitas per objek.
+    """Return shape and intensity features per object.
 
-    Input: label_image, intensity_image, dan ukuran satu piksel dalam meter.
-    Output: iterable kamus dengan area (piksel dan m2), perimeter, sumbu
-    utama/minor, rasio aspek, eksentrisitas, kompaktes, dan intensitas rata-rata.
-    Konversi m2 dan hektar menggunakan ukuran piksel serta skala spasial yang
-    diberikan; skimage.measure.regionprops menjadi sumber pengukuran bentuk.
+    Input: label_image, intensity_image, and the size of one pixel in metres.
+    Output: iterable of dicts with area (pixels and m2), perimeter, major/minor
+    axes, aspect ratio, eccentricity, compactness, and mean intensity.
+    Conversion to m2 and hectares uses the given pixel size and spatial scale;
+    skimage.measure.regionprops is the source of the shape measurements.
     """
     pixel_area_m2 = pixel_size_m ** 2
     for region in regionprops(label_image, intensity_image=intensity_image):
@@ -88,14 +88,14 @@ def shape_features(label_image: np.ndarray, intensity_image: np.ndarray,
 
 
 # ---------------------------------------------------------------------------
-# Fitur kontras radiometrik dan tekstur (tahap 4)
+# Radiometric contrast and texture features (stage 4)
 # ---------------------------------------------------------------------------
 
 def ring_background(image: np.ndarray, guard: int, window: int) -> np.ndarray:
-    """Rerata latar per piksel dari cincin training (kotak window dikurangi kotak guard).
+    """Per-pixel background mean from the training ring (window box minus guard box).
 
-    Memakai ``_box_sum`` milik ``src/cfar.py`` agar latar yang dipakai fitur kontras
-    sama persis dengan latar yang dipakai detektor. NaN dianggap tidak valid.
+    Uses ``_box_sum`` from ``src/cfar.py`` so that the background used by the contrast
+    features is exactly the one used by the detector. NaN is treated as invalid.
     """
     from src.cfar import _box_sum
 
@@ -110,10 +110,10 @@ def ring_background(image: np.ndarray, guard: int, window: int) -> np.ndarray:
 
 def glcm_features(chip_db: np.ndarray, vmin: float, vmax: float, levels: int = 32,
                   distances: tuple = (1, 2), angles: tuple = (0, np.pi / 4, np.pi / 2, 3 * np.pi / 4)) -> dict:
-    """Fitur tekstur GLCM (rerata semua jarak dan arah) dari potongan citra dB.
+    """GLCM texture features (mean over all distances and directions) of a dB image chip.
 
-    Nilai dB dikuantisasi linear ke ``levels`` tingkat pada rentang [vmin, vmax]
-    yang sama untuk semua objek, sehingga fitur dapat dibandingkan antartanggal.
+    dB values are quantised linearly to ``levels`` levels over a [vmin, vmax] range
+    that is the same for every object, so features are comparable between dates.
     """
     from skimage.feature import graycomatrix, graycoprops
 
@@ -128,17 +128,17 @@ def glcm_features(chip_db: np.ndarray, vmin: float, vmax: float, levels: int = 3
 def object_table(label_image: np.ndarray, vv: np.ndarray, vh: np.ndarray, pixel_size_m: float,
                  guard: int, window: int, chip_radius: int = 10,
                  glcm_range_db: tuple = (-30.0, 5.0)):
-    """Tabel fitur lengkap per objek: bentuk (fisik), intensitas, kontras VV/VH, dan GLCM.
+    """Full feature table per object: shape (physical), intensity, VV/VH contrast, and GLCM.
 
     Input:
-        label_image: raster label (0 = latar, 1..n = id objek).
-        vv, vh: sigma0 linear; nilai <= 0 atau NaN dianggap tidak valid.
-        pixel_size_m: ukuran piksel (m).
-        guard, window: radius cincin latar, sama dengan parameter CFAR.
+        label_image: label raster (0 = background, 1..n = object id).
+        vv, vh: linear sigma0; values <= 0 or NaN are treated as invalid.
+        pixel_size_m: pixel size (m).
+        guard, window: background ring radii, same as the CFAR parameters.
     Output:
-        pandas.DataFrame, satu baris per objek. Kontras = puncak objek / latar cincin
-        pada posisi piksel puncak (dB). Kontras VH NaN berarti seluruh piksel objek
-        di VH berada di bawah noise floor (bernilai 0).
+        pandas.DataFrame, one row per object. Contrast = object peak / ring background
+        at the peak pixel position (dB). A NaN VH contrast means that every object pixel
+        in VH is below the noise floor (equal to 0).
     """
     import pandas as pd
 

@@ -1,4 +1,4 @@
-"""Uji implementasi Otsu pada data sintetis dan pembanding scikit-image."""
+"""Tests of the Otsu implementation on synthetic data and against scikit-image."""
 
 import unittest
 
@@ -23,16 +23,16 @@ class TestOtsu(unittest.TestCase):
         binary = segment_otsu(db)
         self.assertGreater(binary.mean(), 0.45)
         self.assertLess(binary.mean(), 0.55)
-        # Kelompok rendah hampir seluruhnya 0 dan kelompok tinggi hampir
-        # seluruhnya 1; beberapa piksel di ekor distribusi boleh berbeda.
+        # The low group is almost entirely 0 and the high group almost entirely
+        # 1; a few pixels in the distribution tails may differ.
         self.assertLess(int(binary[:50].sum()), 5)
         self.assertGreater(int(binary[50:].sum()), 100 * 50 - 5)
 
     def test_sama_dengan_skimage(self):
         db = self._dua_kelompok_db()
         binary = segment_otsu(db)
-        # Ambang tidak diekspos oleh API, jadi bandingkan lewat hasil biner
-        # pada ambang skimage. Kedua ambang harus menghasilkan label sama.
+        # The threshold is not exposed by the API, so compare the binary result
+        # with the one at skimage's threshold. Both must give the same labels.
         expected = db > threshold_otsu(db.ravel())
         self.assertLess(int(np.count_nonzero(binary != expected)), 5)
         self.assertAlmostEqual(otsu_threshold(db), threshold_otsu(db.ravel()), places=6)

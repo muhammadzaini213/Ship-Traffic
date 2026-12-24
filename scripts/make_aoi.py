@@ -1,10 +1,10 @@
-"""Membuat AOI persegi 20 x 20 km (dalam UTM) dan menyimpannya sebagai GeoJSON EPSG:4326.
+"""Create a square 20 x 20 km AOI (in UTM) and save it as EPSG:4326 GeoJSON.
 
-Pemakaian:
-    python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # AOI kelompok
+Usage:
+    python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # the group's AOI
 
-Kotak dibentuk di UTM zona 50S (EPSG:32750) agar sisi-sisinya tepat 20 km,
-lalu sudut-sudutnya diubah ke lon/lat WGS84 untuk disimpan.
+The box is built in UTM zone 50S (EPSG:32750) so its sides are exactly 20 km,
+then the corners are converted to WGS84 lon/lat for storage.
 """
 
 import argparse
@@ -13,13 +13,13 @@ from pathlib import Path
 
 from pyproj import Transformer
 
-UTM_EPSG = 32750  # UTM zona 50S, mencakup 114-120 BT
+UTM_EPSG = 32750  # UTM zone 50S, covers 114-120 E
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lon", type=float, default=114.5576, help="bujur pusat AOI (bawaan: AOI kelompok)")
-    ap.add_argument("--lat", type=float, default=-5.2161, help="lintang pusat AOI (bawaan: AOI kelompok)")
+    ap.add_argument("--lon", type=float, default=114.5576, help="AOI centre longitude (default: the group's AOI)")
+    ap.add_argument("--lat", type=float, default=-5.2161, help="AOI centre latitude (default: the group's AOI)")
     ap.add_argument("--size-km", type=float, default=20.0)
     ap.add_argument("--out", default="aoi/aoi.geojson")
     args = ap.parse_args()
@@ -28,7 +28,7 @@ def main() -> None:
     to_wgs = Transformer.from_crs(UTM_EPSG, 4326, always_xy=True)
 
     cx, cy = to_utm.transform(args.lon, args.lat)
-    # bulatkan ke kelipatan 10 m agar grid piksel rapi
+    # round to multiples of 10 m so the pixel grid is clean
     cx, cy = round(cx / 10) * 10, round(cy / 10) * 10
     h = args.size_km * 1000 / 2
     xmin, ymin, xmax, ymax = cx - h, cy - h, cx + h, cy + h
@@ -43,7 +43,7 @@ def main() -> None:
         "features": [{
             "type": "Feature",
             "properties": {
-                "name": "Koridor Masalembo",
+                "name": "Masalembo corridor",
                 "size_km": args.size_km,
                 "center_lon": args.lon,
                 "center_lat": args.lat,
@@ -55,7 +55,7 @@ def main() -> None:
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(fc, indent=2))
-    print(f"AOI disimpan ke {args.out}")
+    print(f"AOI saved to {args.out}")
     print(f"UTM bbox (EPSG:{UTM_EPSG}): {xmin:.0f} {ymin:.0f} {xmax:.0f} {ymax:.0f}")
 
 

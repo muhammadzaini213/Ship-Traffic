@@ -1,144 +1,144 @@
-<!-- Draf laporan tertulis (brief: PDF 4–6 halaman, Nunito 11, spasi tunggal; template menyusul).
-     Angka diambil dari results/tables. Bagian Hasil dan Kesimpulan wajib ditinjau tim sebelum dikumpulkan. -->
+<!-- Draft written report (brief: 4–6 page PDF, Nunito 11, single spacing; template to follow).
+     Figures come from results/tables. The team must review the Results and Conclusions sections before submission. -->
 
-# Deteksi Kapal pada Citra Sentinel-1 di Koridor Masalembo dengan CA-CFAR dan Konfirmasi Polarisasi VH
+# Ship Detection in Sentinel-1 Images of the Masalembo Corridor Using CA-CFAR and VH Polarisation Confirmation
 
-**Kelompok 9B:** Muhammad Athif Azzaky (11231052), Muhammad Zaini (11241064), Terrano Jazil Fadiatmoko (11241082)
-Program Studi Informatika, Institut Teknologi Kalimantan
+**Group 9B:** Muhammad Athif Azzaky (11231052), Muhammad Zaini (11241064), Terrano Jazil Fadiatmoko (11241082)
+Informatics Study Program, Institut Teknologi Kalimantan
 
-## Abstrak
+## Abstract
 
-Koridor Masalembo di Laut Jawa merupakan jalur pelayaran Jawa–Kalimantan–Sulawesi yang rawan kecelakaan, terakhir tenggelamnya KMP Virgo Transport 8 pada 13 September 2026. Proyek ini membangun pipeline pengolahan citra untuk mendeteksi kapal pada 12 citra radar Sentinel-1 (VV dan VH, Juli–Desember 2026) di AOI laut terbuka 20 × 20 km. Pipeline terdiri atas konversi desibel dan masker tepi, perbandingan filter speckle, segmentasi CA-CFAR berdistribusi Gamma yang dibandingkan dengan Otsu, morfologi closing dan pelabelan komponen terhubung, ekstraksi fitur bentuk, intensitas, dan tekstur GLCM, serta konfirmasi pada kanal VH. Evaluasi terhadap 295 titik kebenaran dasar berlabel manual menghasilkan precision 0,94, recall 0,88, dan F1 0,91; F1 pada enam tanggal uji yang dilabel setelah pipeline dibekukan sebesar 0,95. Otsu gagal total (F1 < 0,01), sedangkan konfirmasi VH menurunkan alarm palsu dari 59 menjadi 2. Rata-rata terdeteksi 2,7 kapal per akuisisi (0,72 kapal per 100 km²) dengan median panjang 121 m.
+The Masalembo corridor in the Java Sea is an accident-prone Java–Kalimantan–Sulawesi shipping route, most recently marked by the sinking of KMP Virgo Transport 8 on 13 September 2026. This project builds an image processing pipeline to detect ships in 12 Sentinel-1 radar images (VV and VH, July–December 2026) over a 20 × 20 km open-sea AOI. The pipeline consists of decibel conversion and edge masking, a speckle filter comparison, Gamma-distributed CA-CFAR segmentation compared with Otsu, morphological closing and connected component labelling, extraction of shape, intensity, and GLCM texture features, and confirmation in the VH channel. Evaluation against 295 manually labelled ground truth points gives a precision of 0.94, recall of 0.88, and F1 of 0.91; F1 on the six test dates labelled after the pipeline was frozen is 0.95. Otsu fails completely (F1 < 0.01), while VH confirmation reduces false alarms from 59 to 2. On average 2.7 ships are detected per acquisition (0.72 ships per 100 km²) with a median length of 121 m.
 
-**Kata kunci:** Sentinel-1, SAR, deteksi kapal, CFAR, Otsu, morfologi, Masalembo
+**Keywords:** Sentinel-1, SAR, ship detection, CFAR, Otsu, morphology, Masalembo
 
-## 1. Pendahuluan
+## 1. Introduction
 
-### 1.1 Latar Belakang
+### 1.1 Background
 
-Perairan Masalembo menghubungkan Jawa, Kalimantan, dan Sulawesi, dan dikenal rawan kecelakaan karena arus dari beberapa perairan bertemu di sana. Kecelakaan yang tercatat antara lain KMP Tampomas II (1981), KM Senopati Nusantara (2006), dan kebakaran KMP Mutiara Sentosa I (2017) (Marup, 2026). Pada dini hari 13 September 2026, KMP Virgo Transport 8 rute Surabaya–Banjarmasin tenggelam di perairan ini dengan 243 orang di dalamnya (Fauzi, 2026); hingga 15 September, 6 orang meninggal dan 129 masih dicari (Fatir, 2026).
+The waters around Masalembo connect Java, Kalimantan, and Sulawesi, and are known to be accident-prone because currents from several seas meet there. Recorded accidents include KMP Tampomas II (1981), KM Senopati Nusantara (2006), and the fire on KMP Mutiara Sentosa I (2017) (Marup, 2026). In the early hours of 13 September 2026, KMP Virgo Transport 8, sailing from Surabaya to Banjarmasin, sank in these waters with 243 people aboard (Fauzi, 2026); as of 15 September, 6 people had died and 129 were still missing (Fatir, 2026).
 
-Pemantauan lalu lintas kapal biasanya memakai AIS, tetapi tidak semua kapal memancarkannya. Citra radar apertur sintetis (SAR) merekam kapal pada malam hari dan dalam cuaca berawan, sehingga dapat memberi gambaran trafik yang tidak bergantung pada pemancar di kapal.
+Ship traffic is usually monitored with AIS, but not every ship transmits it. Synthetic aperture radar (SAR) images record ships at night and in cloudy weather, so they can give a picture of traffic that does not depend on a transmitter aboard the ship.
 
-### 1.2 Tujuan
+### 1.2 Objectives
 
-1. Membangun pipeline deteksi kapal dari citra Sentinel-1 dengan sedikitnya lima teknik pengolahan citra, dari prapemrosesan sampai ekstraksi fitur.
-2. Membandingkan teknik pada tiap tahap (filter speckle, Otsu vs CFAR, aturan VH vs machine learning) dan mengukur efeknya dengan precision, recall, dan F1.
-3. Memperkirakan jumlah, kepadatan, dan ukuran kapal di AOI selama 12 akuisisi.
+1. Build a ship detection pipeline for Sentinel-1 images with at least five image processing techniques, from preprocessing to feature extraction.
+2. Compare techniques at each stage (speckle filters, Otsu vs CFAR, VH rule vs machine learning) and measure their effect with precision, recall, and F1.
+3. Estimate the number, density, and size of ships in the AOI over 12 acquisitions.
 
-### 1.3 Tinjauan Pustaka
+### 1.3 Literature Review
 
-Fitriani, Gaol dan Kushardono (2019) mendeteksi kapal ikan di Laut Jawa dengan CFAR pada Sentinel-1 dan mencocokkannya dengan data VMS; hanya 7,06% deteksi yang cocok dengan VMS, yang menunjukkan banyak kapal tidak terpantau oleh sistem pelacak. Pelich et al. (2019) memanfaatkan kedua polarisasi Sentinel-1 untuk deteksi kapal skala besar dan memvalidasinya dengan AIS, dengan tingkat deteksi di atas 80% untuk kapal lebih dari 60 m. Detektor CFAR menetapkan ambang adaptif dari statistik latar di sekitar setiap piksel sehingga laju alarm palsu tetap (Gandhi dan Kassam, 1988). Speckle pada SAR dapat diredam dengan filter statistik lokal Lee (Lee, 1980), sedangkan metode Otsu (Otsu, 1979) menjadi pembanding ambang global.
+Fitriani, Gaol and Kushardono (2019) detected fishing vessels in the Java Sea with CFAR on Sentinel-1 and matched them with VMS data; only 7.06% of detections matched VMS, which indicates that many ships are not covered by tracking systems. Pelich et al. (2019) used both Sentinel-1 polarisations for large-scale ship detection and validated it with AIS, with a detection rate above 80% for ships longer than 60 m. A CFAR detector sets an adaptive threshold from the background statistics around each pixel so that the false alarm rate stays constant (Gandhi and Kassam, 1988). Speckle in SAR can be suppressed with Lee's local statistics filter (Lee, 1980), while Otsu's method (Otsu, 1979) serves as the global threshold baseline.
 
-## 2. Metodologi
+## 2. Methodology
 
-### 2.1 Data dan AOI
+### 2.1 Data and AOI
 
-AOI berupa persegi 20 × 20 km di laut terbuka koridor Masalembo, berpusat di 114,5576° BT, 5,2161° LS, dipilih sebagai kandidat terpadat yang seluruhnya laut. Data terdiri atas 12 akuisisi Sentinel-1D IW GRDH (VV dan VH) dari lintasan yang sama setiap 12 hari, 12 Juli–3 Desember 2026, diproyeksikan ke UTM 50S dengan piksel 10 m (2.000 × 2.000 px).
+The AOI is a 20 × 20 km square in the open sea of the Masalembo corridor, centred at 114.5576° E, 5.2161° S, chosen as the densest candidate that is entirely sea. The data consist of 12 Sentinel-1D IW GRDH acquisitions (VV and VH) from the same track with a 12-day repeat cycle, 12 July–3 December 2026, projected to UTM 50S with 10 m pixels (2,000 × 2,000 px).
 
-Kebenaran dasar dibuat dengan alat pelabelan berbasis browser yang menampilkan citra per petak 4 × 4 km tanpa hasil detektor: 295 titik (34 kapal, 261 bukan_kapal). Enam tanggal pertama menjadi set pengembangan; enam tanggal sisanya menjadi set uji yang dilabel setelah pipeline dibekukan. Dua anggota melabel ulang secara buta; kesepakatan positif kelas kapal dengan label utama 0,88 dan 0,85.
+The ground truth was made with a browser-based labelling tool that shows the image in 4 × 4 km tiles without detector results: 295 points (34 kapal/ship, 261 bukan_kapal/not a ship). The first six dates form the development set; the remaining six form the test set, labelled after the pipeline was frozen. Two members relabelled the images blind; positive agreement on the ship class with the main labels was 0.88 and 0.85.
 
 ### 2.2 Pipeline
 
-| Tahap | Teknik | Parameter | Justifikasi |
+| Stage | Technique | Parameters | Justification |
 |---|---|---|---|
-| Prapemrosesan | Konversi intensitas ke dB | 10·log₁₀ | Rentang hamburan balik sangat lebar; dB memudahkan visualisasi dan statistik |
-| Prapemrosesan | Masker tepi dan penanda laut tenang | tepi 40 px; median VV < −20 dB | Membuang artefak batas potongan; tanggal laut tenang dianalisis terpisah |
-| Peningkatan kualitas | Filter speckle Lee vs median | jendela 3, 5, 7 | Mengukur peredaman speckle (ENL) dan kehilangan kontras kapal |
-| Segmentasi | CA-CFAR Gamma vs Otsu | Pfa 10⁻⁶, ENL 3,7, guard 21 px, training 85 px | CFAR menyesuaikan ambang dengan latar laut lokal |
-| Morfologi | Closing disk(1) + pelabelan komponen | komponen ≥ 5 px | Menyatukan fragmen kapal, membuang bintik speckle |
-| Ekstraksi fitur | Bentuk, intensitas, tekstur GLCM | 13 fitur; GLCM 32 level, potongan 21 × 21 px | Menggambarkan objek dalam satuan fisik |
-| Konfirmasi | Puncak VH lolos ambang CFAR | Pfa dan ENL sama | Kapal logam tetap terang di VH, riak laut tidak |
+| Preprocessing | Intensity to dB conversion | 10·log₁₀ | The backscatter range is very wide; dB eases visualisation and statistics |
+| Preprocessing | Edge mask and calm sea flag | 40 px edge; VV median < −20 dB | Removes crop boundary artefacts; calm sea dates are analysed separately |
+| Enhancement | Lee vs median speckle filter | window 3, 5, 7 | Measures speckle suppression (ENL) and loss of ship contrast |
+| Segmentation | Gamma CA-CFAR vs Otsu | Pfa 10⁻⁶, ENL 3.7, guard 21 px, training 85 px | CFAR adapts the threshold to the local sea background |
+| Morphology | Closing disk(1) + component labelling | components ≥ 5 px | Joins ship fragments, drops speckle spots |
+| Feature extraction | Shape, intensity, GLCM texture | 13 features; GLCM 32 levels, 21 × 21 px chip | Describes objects in physical units |
+| Confirmation | VH peak passes the CFAR threshold | same Pfa and ENL | Metal ships stay bright in VH, sea ripples do not |
 
-Guard 21 px dipilih lebih besar dari diameter kapal persentil 90 (≈ 10 px) agar kapal tidak ikut menaikkan estimasi latar. CFAR dijalankan pada citra asli, bukan citra hasil filter, karena filter membuat piksel saling berkorelasi sehingga asumsi distribusi Gamma tidak lagi berlaku (Bagian 3.1).
+The 21 px guard was chosen to be larger than the 90th percentile ship diameter (≈ 10 px) so that ships do not raise the background estimate. CFAR runs on the original image rather than the filtered one, because filtering correlates the pixels and the Gamma distribution assumption no longer holds (Section 3.1).
 
-### 2.3 Evaluasi
+### 2.3 Evaluation
 
-Centroid deteksi dicocokkan satu-satu dengan titik kebenaran dasar pada tanggal yang sama dalam toleransi 10 px (100 m), di luar zona tepi 40 px. Metrik yang dihitung: precision, recall, F1, dan IoU objek, untuk tiap tahap pipeline (A Otsu, B CFAR mentah, C CFAR + morfologi, D C + konfirmasi VH). Sebagai bonus, regresi logistik dan random forest dibandingkan dengan aturan VH menggunakan validasi leave-one-date-out.
+Detection centroids are matched one-to-one with ground truth points on the same date within a tolerance of 10 px (100 m), outside the 40 px edge zone. The metrics are precision, recall, F1, and object IoU for each pipeline stage (A Otsu, B raw CFAR, C CFAR + morphology, D C + VH confirmation). As a bonus, logistic regression and random forest are compared with the VH rule using leave-one-date-out validation.
 
-## 3. Hasil dan Pembahasan
+## 3. Results and Discussion
 
-### 3.1 Prapemrosesan dan Peningkatan Kualitas
+### 3.1 Preprocessing and Enhancement
 
-Median VV laut berkisar −15,9 sampai −19,0 dB pada sembilan tanggal pertama, tetapi turun menjadi −21,1, −26,0, dan −26,2 dB pada 9 November, 21 November, dan 3 Desember. Ketiga tanggal ini ditandai laut sangat tenang; pada 3 Desember 11,9% piksel VV bernilai nol (di bawah noise floor).
+The VV sea median ranges from −15.9 to −19.0 dB on the first nine dates, but falls to −21.1, −26.0, and −26.2 dB on 9 November, 21 November, and 3 December. These three dates are flagged as very calm sea; on 3 December 11.9% of VV pixels are zero (below the noise floor).
 
-| Filter | ENL laut | Perubahan kontras kapal (dB) |
+| Filter | Sea ENL | Change in ship contrast (dB) |
 |---|---|---|
-| Asli | 3,7 | 0,0 |
-| Lee 7 × 7 | 26,3 | −1,0 |
-| Median 7 × 7 | 28,1 | −10,4 |
+| Original | 3.7 | 0.0 |
+| Lee 7 × 7 | 26.3 | −1.0 |
+| Median 7 × 7 | 28.1 | −10.4 |
 
-Lee 7 × 7 meningkatkan ENL dari 3,7 menjadi 26,3 dengan kehilangan kontras kapal hanya 1,0 dB, sedangkan median 7 × 7 menghapus kapal kecil (luas median objek turun menjadi 0 px). Lee 7 × 7 dipilih untuk visualisasi. Namun, ketika CFAR dijalankan pada citra Lee dengan ENL terukurnya (≈ 26), jumlah objek naik dari 30 menjadi 1.044 karena piksel hasil filter saling berkorelasi. Dengan ENL 3,7, citra Lee dan citra asli memberi jumlah objek yang sama, sehingga filter tidak menambah manfaat untuk deteksi dan CFAR memakai citra asli.
+Lee 7 × 7 raises ENL from 3.7 to 26.3 while losing only 1.0 dB of ship contrast, whereas a 7 × 7 median erases small ships (the median object area drops to 0 px). Lee 7 × 7 was chosen for visualisation. However, when CFAR runs on the Lee image with its measured ENL (≈ 26), the object count rises from 30 to 1,044 because filtered pixels are correlated. With ENL 3.7, the Lee image and the original image give the same object count, so the filter adds nothing to detection and CFAR uses the original image.
 
-### 3.2 Segmentasi dan Morfologi
+### 3.2 Segmentation and Morphology
 
-| Tahap | Deteksi | TP | FP | FN | Precision | Recall | F1 |
+| Stage | Detections | TP | FP | FN | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
-| A. Otsu | 105.275 | 9 | 105.266 | 24 | 0,00 | 0,27 | 0,00 |
-| B. CFAR mentah | 1.592 | 33 | 1.558 | 0 | 0,02 | 1,00 | 0,04 |
-| C. CFAR + morfologi | 92 | 32 | 59 | 1 | 0,35 | 0,97 | 0,52 |
-| D. C + konfirmasi VH | 32 | 29 | 2 | 4 | 0,94 | 0,88 | 0,91 |
+| A. Otsu | 105,275 | 9 | 105,266 | 24 | 0.00 | 0.27 | 0.00 |
+| B. Raw CFAR | 1,592 | 33 | 1,558 | 0 | 0.02 | 1.00 | 0.04 |
+| C. CFAR + morphology | 92 | 32 | 59 | 1 | 0.35 | 0.97 | 0.52 |
+| D. C + VH confirmation | 32 | 29 | 2 | 4 | 0.94 | 0.88 | 0.91 |
 
 ![Otsu vs CFAR](../results/figures/03_otsu_vs_cfar.png)
-*Gambar 1. Segmentasi Otsu dan CA-CFAR pada AOI 20 × 20 km.*
+*Figure 1. Otsu and CA-CFAR segmentation of the 20 × 20 km AOI.*
 
-Ambang Otsu jatuh 0,5–2,9 dB di bawah median laut dan meloloskan 59–69% piksel: karena kapal hanya menempati sebagian sangat kecil citra, Otsu memisahkan dua sisi distribusi laut, bukan kapal dari laut, sehingga menghasilkan lebih dari 100 ribu objek. Menaikkan ambang Otsu sampai +10 dB pun tetap memberi 983 objek pada 3 Desember. CFAR menemukan semua kapal (recall 1,00) tetapi masih menyisakan banyak bintik speckle. Morfologi closing disk(1) dengan batas luas 5 px membuang 96% alarm palsu dengan kehilangan satu kapal.
+The Otsu threshold falls 0.5–2.9 dB below the sea median and passes 59–69% of pixels: because ships occupy only a tiny part of the image, Otsu splits the two sides of the sea distribution rather than ships from sea, producing more than 100 thousand objects. Even raising the Otsu threshold by +10 dB still gives 983 objects on 3 December. CFAR finds every ship (recall 1.00) but leaves many speckle spots. Morphological closing with disk(1) and a 5 px area limit removes 96% of false alarms at the cost of one ship.
 
-Jumlah objek CFAR stabil terhadap ukuran jendela: guard 11–31 px dan training 61–121 px memberi 30–35 objek. Pada sembilan tanggal laut normal, Pfa 10⁻⁵ sampai 10⁻⁸ memberi jumlah objek yang hampir sama. Sebaliknya, pada laut tenang 3 Desember CFAR menghasilkan 53 objek, sebagian besar bintik di atas latar yang mendekati noise floor.
+The CFAR object count is stable with respect to window size: guards of 11–31 px and training windows of 61–121 px give 30–35 objects. On the nine normal-sea dates, Pfa from 10⁻⁵ to 10⁻⁸ gives almost the same object count. By contrast, on the calm sea of 3 December CFAR yields 53 objects, mostly spots on a background close to the noise floor.
 
-### 3.3 Ekstraksi Fitur
+### 3.3 Feature Extraction
 
-Tiga belas fitur dihitung untuk setiap objek: bentuk (luas, sumbu mayor dan minor, rasio aspek, kekompakan), intensitas (puncak VV dan VH, kontras terhadap latar, selisih VV−VH), dan tekstur GLCM (contrast, homogeneity, energy, correlation). Fitur dengan daya pisah tertinggi antara kapal dan bukan_kapal adalah puncak VV (AUC 0,998), intensitas rata-rata (0,997), kontras VV (0,983), dan puncak VH (0,976). Median kontras VH kapal 22,3 dB, sedangkan bukan_kapal 0,8 dB. Inilah dasar aturan konfirmasi VH: riak dan speckle yang terang di VV hampir tidak tampak di VH, sedangkan kapal tetap terang.
+Thirteen features are computed for each object: shape (area, major and minor axes, aspect ratio, compactness), intensity (VV and VH peaks, contrast against the background, VV−VH difference), and GLCM texture (contrast, homogeneity, energy, correlation). The features that best separate ships from non-ships are VV peak (AUC 0.998), mean intensity (0.997), VV contrast (0.983), and VH peak (0.976). The median VH contrast is 22.3 dB for ships and 0.8 dB for non-ships. This is the basis of the VH confirmation rule: ripples and speckle that are bright in VV are almost invisible in VH, while ships stay bright.
 
-![Sebaran kontras VV dan VH](../results/figures/04_scatter_kontras_vv_vh.png)
-*Gambar 2. Kontras VV terhadap VH; kapal dan bukan_kapal terpisah pada sumbu VH.*
+![VV and VH contrast distribution](../results/figures/04_scatter_kontras_vv_vh.png)
+*Figure 2. VV contrast against VH; ships and non-ships separate along the VH axis.*
 
-Konfirmasi VH menghapus 57 dari 59 alarm palsu, hampir semuanya pada dua tanggal laut tenang (9 pada 21 November dan 48 pada 3 Desember). Dua alarm palsu tersisa pada tanggal laut normal memiliki kontras VH 15,5 dan 22,7 dB, mirip kapal. Harga dari aturan ini adalah tiga kapal yang VH-nya lemah ikut terbuang, sehingga recall turun dari 0,97 menjadi 0,88.
+VH confirmation removes 57 of 59 false alarms, almost all of them on two calm sea dates (9 on 21 November and 48 on 3 December). The two remaining false alarms, on normal-sea dates, have VH contrasts of 15.5 and 22.7 dB, similar to ships. The price of this rule is that three ships with weak VH are also discarded, so recall drops from 0.97 to 0.88.
 
-### 3.4 Analisis Komparatif
+### 3.4 Comparative Analysis
 
-F1 pipeline akhir sebesar 0,89 pada set pengembangan dan 0,95 pada set uji, sehingga aturan yang dirancang pada enam tanggal pertama tidak overfit. Hasil juga tidak sensitif terhadap toleransi pencocokan di atas 10 px: toleransi 10, 20, dan 40 px memberi F1 yang sama (0,91), sedangkan 5 px memberi 0,84 karena centroid kapal panjang bergeser dari titik label.
+The final pipeline reaches an F1 of 0.89 on the development set and 0.95 on the test set, so the rule designed on the first six dates does not overfit. The results are also insensitive to matching tolerances above 10 px: tolerances of 10, 20, and 40 px give the same F1 (0.91), while 5 px gives 0.84 because the centroids of long ships shift away from the label point.
 
-| Model (leave-one-date-out) | F1 pengembangan | F1 uji |
+| Model (leave-one-date-out) | Development F1 | Test F1 |
 |---|---|---|
-| Aturan VH (pipeline utama) | 0,89 | 0,95 |
-| Regresi logistik, 2 fitur | 0,89 | 0,95 |
-| Regresi logistik, semua fitur | 0,89 | 0,95 |
-| Random forest, semua fitur | 0,82 | 0,95 |
+| VH rule (main pipeline) | 0.89 | 0.95 |
+| Logistic regression, 2 features | 0.89 | 0.95 |
+| Logistic regression, all features | 0.89 | 0.95 |
+| Random forest, all features | 0.82 | 0.95 |
 
-Regresi logistik menyamai aturan VH, dan random forest menambah empat alarm palsu pada set pengembangan. Dengan hanya 33 kapal, model yang lebih kompleks tidak memberi keuntungan, sehingga aturan VH yang sederhana dan mudah dijelaskan direkomendasikan.
+Logistic regression matches the VH rule, and random forest adds four false alarms on the development set. With only 33 ships, more complex models offer no advantage, so the simple and explainable VH rule is recommended.
 
-Pipeline akhir mendeteksi 32 kapal pada 12 akuisisi (rata-rata 2,7 per akuisisi, 0,72 kapal per 100 km² per akuisisi), dengan median panjang 121 m (35–288 m). Jumlah per tanggal bervariasi antara 0 dan 8 kapal; kapal kerap muncul berpasangan atau berkelompok.
+The final pipeline detects 32 ships in 12 acquisitions (mean 2.7 per acquisition, 0.72 ships per 100 km² per acquisition), with a median length of 121 m (35–288 m). The count per date varies between 0 and 8 ships; ships often appear in pairs or groups.
 
-![Peta akhir](../results/figures/05_peta_akhir.png)
-*Gambar 3. Sebaran 32 kapal hasil deteksi pada AOI selama 12 akuisisi.*
+![Final map](../results/figures/05_peta_akhir.png)
+*Figure 3. Distribution of the 32 detected ships in the AOI over 12 acquisitions.*
 
-Keterbatasan utama: (1) pada laut sangat tenang VV mendekati noise floor sehingga kapal kecil dengan VH lemah terlewat; (2) objek yang lebih kecil dari 5 px (500 m²) dibuang oleh morfologi, sehingga kapal kecil sulit dideteksi pada resolusi 10 m; kapal terkecil yang terdeteksi sepanjang 35 m; (3) kebenaran dasar berasal dari interpretasi visual tanpa AIS, meski diperiksa dua pelabel buta.
+Main limitations: (1) in very calm sea VV approaches the noise floor, so small ships with weak VH are missed; (2) objects smaller than 5 px (500 m²) are dropped by the morphology step, so small ships are hard to detect at 10 m resolution; the smallest detected ship is 35 m long; (3) the ground truth comes from visual interpretation without AIS, although two blind labellers checked it.
 
-## 4. Kesimpulan dan Saran
+## 4. Conclusions and Recommendations
 
-CA-CFAR Gamma pada citra asli, diikuti morfologi closing dan konfirmasi VH, mendeteksi kapal di koridor Masalembo dengan F1 0,91 (0,95 pada set uji). Otsu tidak layak untuk deteksi kapal di laut terbuka karena kapal terlalu kecil untuk membentuk puncak histogram. Filter Lee 7 × 7 paling baik untuk visualisasi tetapi tidak dipakai untuk CFAR. Fitur intensitas, terutama kontras VH, paling membedakan kapal dari bukan_kapal, dan aturan VH sederhana setara dengan regresi logistik serta lebih baik daripada random forest.
+Gamma CA-CFAR on the original image, followed by morphological closing and VH confirmation, detects ships in the Masalembo corridor with an F1 of 0.91 (0.95 on the test set). Otsu is unsuitable for ship detection in open sea because ships are too small to form a histogram peak. The Lee 7 × 7 filter is best for visualisation but is not used for CFAR. Intensity features, especially VH contrast, best separate ships from non-ships, and the simple VH rule equals logistic regression and beats random forest.
 
-Saran pengembangan: (1) memvalidasi deteksi dengan data AIS; (2) menyesuaikan ambang VH secara khusus untuk tanggal laut tenang agar kapal dengan VH lemah tidak terbuang; (3) memperluas AOI dan periode pengamatan, termasuk menghitung trafik di sekitar waktu kecelakaan; (4) mencoba citra resolusi lebih tinggi untuk kapal kecil.
+Recommendations for further work: (1) validate detections with AIS data; (2) adjust the VH threshold specifically for calm sea dates so that ships with weak VH are not discarded; (3) extend the AOI and observation period, including counting traffic around the time of the accident; (4) try higher-resolution images for small ships.
 
-## Referensi
+## References
 
-Fitriani, S.P., Gaol, J.L. dan Kushardono, D. (2019) 'Fishing-vessel detection using synthetic aperture radar (SAR) Sentinel-1 (case study: Java Sea)', *International Journal of Remote Sensing and Earth Sciences*, 16(2), hlm. 131–142. doi:10.30536/j.ijreses.2019.v16.a3235.
+Fitriani, S.P., Gaol, J.L. and Kushardono, D. (2019) 'Fishing-vessel detection using synthetic aperture radar (SAR) Sentinel-1 (case study: Java Sea)', *International Journal of Remote Sensing and Earth Sciences*, 16(2), pp. 131–142. doi:10.30536/j.ijreses.2019.v16.a3235.
 
-Gandhi, P.P. dan Kassam, S.A. (1988) 'Analysis of CFAR processors in nonhomogeneous background', *IEEE Transactions on Aerospace and Electronic Systems*, 24(4), hlm. 427–445.
+Gandhi, P.P. and Kassam, S.A. (1988) 'Analysis of CFAR processors in nonhomogeneous background', *IEEE Transactions on Aerospace and Electronic Systems*, 24(4), pp. 427–445.
 
-Lee, J.S. (1980) 'Digital image enhancement and noise filtering by use of local statistics', *IEEE Transactions on Pattern Analysis and Machine Intelligence*, PAMI-2(2), hlm. 165–168.
+Lee, J.S. (1980) 'Digital image enhancement and noise filtering by use of local statistics', *IEEE Transactions on Pattern Analysis and Machine Intelligence*, PAMI-2(2), pp. 165–168.
 
-Otsu, N. (1979) 'A threshold selection method from gray-level histograms', *IEEE Transactions on Systems, Man, and Cybernetics*, 9(1), hlm. 62–66.
+Otsu, N. (1979) 'A threshold selection method from gray-level histograms', *IEEE Transactions on Systems, Man, and Cybernetics*, 9(1), pp. 62–66.
 
-Pelich, R., Chini, M., Hostache, R., Matgen, P., Lopez-Martinez, C., Nuevo, M., Ries, P. dan Eiden, G. (2019) 'Large-scale automatic vessel monitoring based on dual-polarization Sentinel-1 and AIS data', *Remote Sensing*, 11(9), 1078. doi:10.3390/rs11091078.
+Pelich, R., Chini, M., Hostache, R., Matgen, P., Lopez-Martinez, C., Nuevo, M., Ries, P. and Eiden, G. (2019) 'Large-scale automatic vessel monitoring based on dual-polarization Sentinel-1 and AIS data', *Remote Sensing*, 11(9), 1078. doi:10.3390/rs11091078.
 
-**Sumber berita (latar belakang kejadian)**
+**News sources (background of the accident)**
 
-Fatir, M.D. (2026) 'Investigasi menyeluruh kecelakaan KMP Virgo', *ANTARA News Makassar*, 16 September. Tersedia di: https://makassar.antaranews.com/berita/638221/investigasi-menyeluruh-kecelakaan-kmp-virgo (Diakses: 7 Desember 2026).
+Fatir, M.D. (2026) 'Investigasi menyeluruh kecelakaan KMP Virgo', *ANTARA News Makassar*, 16 September. Available at: https://makassar.antaranews.com/berita/638221/investigasi-menyeluruh-kecelakaan-kmp-virgo (Accessed: 7 December 2026).
 
-Fauzi, A. (2026) 'KMP Virgo Transport 8 tenggelam, 107 orang selamat dan 6 meninggal', *Suara.com*, 13 September. Tersedia di: https://www.suara.com/bisnis/2026/09/13/173707/kmp-virgo-transport-8-tenggelam-107-orang-selamat-dan-6-meninggal (Diakses: 7 Desember 2026).
+Fauzi, A. (2026) 'KMP Virgo Transport 8 tenggelam, 107 orang selamat dan 6 meninggal', *Suara.com*, 13 September. Available at: https://www.suara.com/bisnis/2026/09/13/173707/kmp-virgo-transport-8-tenggelam-107-orang-selamat-dan-6-meninggal (Accessed: 7 December 2026).
 
-Marup, M. (2026) 'Riwayat panjang tragedi di Segitiga Bermuda Indonesia', *Metrotvnews.com*, 17 September. Tersedia di: https://www.metrotvnews.com/read/bw6C2rXv-riwayat-panjang-tragedi-di-segitiga-bermuda-indonesia (Diakses: 7 Desember 2026).
+Marup, M. (2026) 'Riwayat panjang tragedi di Segitiga Bermuda Indonesia', *Metrotvnews.com*, 17 September. Available at: https://www.metrotvnews.com/read/bw6C2rXv-riwayat-panjang-tragedi-di-segitiga-bermuda-indonesia (Accessed: 7 December 2026).
 
 Data: Contains modified Copernicus Sentinel data 2026.

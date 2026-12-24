@@ -1,11 +1,11 @@
-"""Membuat petak 500 x 500 px untuk pelabelan manual ground truth.
+"""Create 500 x 500 px tiles for manual ground truth labelling.
 
-Setiap tanggal dipecah menjadi grid 4 x 4. Petak disimpan sebagai PNG dengan
-stretch dB tetap dan sumbu koordinat piksel absolut, sehingga pelabel dapat
-mencatat ``row`` dan ``col`` langsung dari gambar. Petak juga bisa dibuka di
-QGIS memakai GeoTIFF mentah; skrip ini hanya alat bantu visual.
+Each date is split into a 4 x 4 grid. Tiles are saved as PNG with a fixed dB
+stretch and absolute pixel coordinate axes, so the labeller can read ``row``
+and ``col`` directly from the image. The tiles can also be opened in QGIS
+using the raw GeoTIFFs; this script is only a visual aid.
 
-Contoh:
+Example:
     python scripts/buat_petak_labeling.py
     python scripts/buat_petak_labeling.py --dates 20260829,20261203
 """
@@ -45,9 +45,9 @@ def buat_petak(path: Path, db: np.ndarray, out_dir: Path, vmin: float, vmax: flo
         for c in range(GRID):
             ax.text(c * TILE_PX + 12, r * TILE_PX + 28, f"r{r}c{c}", color="yellow",
                     fontsize=11, weight="bold")
-    ax.set_title(f"VV {tanggal} — grid {GRID}x{GRID}, petak {TILE_PX} px")
-    ax.set_xlabel("kolom (piksel)")
-    ax.set_ylabel("baris (piksel)")
+    ax.set_title(f"VV {tanggal} — grid {GRID}x{GRID}, tile {TILE_PX} px")
+    ax.set_xlabel("column (pixels)")
+    ax.set_ylabel("row (pixels)")
     fig.tight_layout()
     fig.savefig(out_dir / "00_ikhtisar.png", dpi=150)
     plt.close(fig)
@@ -59,9 +59,9 @@ def buat_petak(path: Path, db: np.ndarray, out_dir: Path, vmin: float, vmax: flo
             fig, ax = plt.subplots(figsize=(7.5, 7.5))
             ax.imshow(crop, cmap="gray", vmin=vmin, vmax=vmax,
                       extent=(col0, col0 + crop.shape[1], row0 + crop.shape[0], row0))
-            ax.set_title(f"VV {tanggal} — petak r{r}c{c}")
-            ax.set_xlabel("kolom (piksel)")
-            ax.set_ylabel("baris (piksel)")
+            ax.set_title(f"VV {tanggal} — tile r{r}c{c}")
+            ax.set_xlabel("column (pixels)")
+            ax.set_ylabel("row (pixels)")
             ax.grid(color="yellow", alpha=0.25, lw=0.4)
             fig.tight_layout()
             fig.savefig(out_dir / f"r{r}c{c}.png", dpi=150)
@@ -70,35 +70,35 @@ def buat_petak(path: Path, db: np.ndarray, out_dir: Path, vmin: float, vmax: flo
         shown = out_dir.relative_to(REPO_DIR)
     except ValueError:
         shown = out_dir
-    print(f"{tanggal}: {GRID * GRID} petak -> {shown}")
+    print(f"{tanggal}: {GRID * GRID} tiles -> {shown}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dates", default=TANGGAL_DEFAULT,
-                        help="daftar tanggal YYYYMMDD dipisah koma")
-    parser.add_argument("--vmin", type=float, default=-28.0, help="batas bawah stretch dB")
-    parser.add_argument("--vmax", type=float, default=-2.0, help="batas atas stretch dB")
+                        help="comma-separated list of YYYYMMDD dates")
+    parser.add_argument("--vmin", type=float, default=-28.0, help="lower bound of the dB stretch")
+    parser.add_argument("--vmax", type=float, default=-2.0, help="upper bound of the dB stretch")
     parser.add_argument("--out", default=str(REPO_DIR / "results" / "labeling"),
-                        help="folder keluaran")
+                        help="output folder")
     args = parser.parse_args()
 
     out_root = Path(args.out)
     for tanggal in [d.strip() for d in args.dates.split(",") if d.strip()]:
         path = REPO_DIR / C.RAW_DATA_DIR / f"S1_{tanggal}_VV.tif"
         if not path.exists():
-            print(f"LEWATI {tanggal}: {path} tidak ditemukan")
+            print(f"SKIP {tanggal}: {path} not found")
             continue
         image, _, _ = read_geotiff(str(path))
         db = linear_to_db(image)
         db[~np.isfinite(image)] = np.nan
         buat_petak(path, db, out_root / tanggal, args.vmin, args.vmax)
 
-    print("\nCara pakai:")
-    print("1. Buka PNG petak atau GeoTIFF mentah di QGIS.")
-    print("2. Tandai kapal dan sekitar 50-100 titik laut acak (bukan kapal).")
-    print("3. Isi ground_truth/ground_truth.csv dengan kolom yang sudah ditentukan.")
-    print("4. Minta pelabel kedua memeriksa dan mengisi second_labeler.")
+    print("\nHow to use:")
+    print("1. Open the tile PNGs, or the raw GeoTIFF in QGIS.")
+    print("2. Mark ships and about 50-100 random sea points (not ships).")
+    print("3. Fill in ground_truth/ground_truth.csv using the defined columns.")
+    print("4. Ask a second labeller to review and fill in second_labeler.")
 
 
 if __name__ == "__main__":

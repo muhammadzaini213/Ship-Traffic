@@ -1,184 +1,184 @@
 [
  {
   "kind": "cover",
-  "title": "Deteksi Trafik Kapal Masalembo",
+  "title": "Masalembo Ship Traffic Detection",
   "topics": [
-   "Data dan AOI",
-   "Metode deteksi",
-   "Hasil dan kesimpulan"
+   "Data and AOI",
+   "Detection method",
+   "Results and conclusions"
   ],
-  "by": "Kelompok 9B · Tugas Besar Pengolahan Citra Digital ITK 2026",
-  "notes": "Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. Tiga topik ini sekaligus agenda."
+  "by": "Group 9B · Digital Image Processing Final Project, ITK 2026",
+  "notes": "Introduce the group: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. These three topics are also the agenda."
  },
  {
   "kind": "content",
-  "head": "Latar Belakang",
-  "sub": "Kenapa Masalembo?",
-  "lead": "Koridor Jawa–Kalimantan–Sulawesi yang rawan kecelakaan kapal.",
+  "head": "Background",
+  "sub": "Why Masalembo?",
+  "lead": "An accident-prone Java–Kalimantan–Sulawesi corridor.",
   "items": [
-   "13 September 2026: KMP Virgo Transport 8 tenggelam",
-   "243 orang di kapal, rute Surabaya–Banjarmasin",
-   "Tidak semua kapal memancarkan AIS",
-   "Radar merekam kapal malam hari dan menembus awan"
+   "13 September 2026: KMP Virgo Transport 8 sank",
+   "243 people aboard, Surabaya–Banjarmasin route",
+   "Not every ship transmits AIS",
+   "Radar records ships at night and through clouds"
   ],
-  "notes": "Sumber: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. Akuisisi 10 dan 22 September mengapit tanggal kejadian. Tekankan: proyek mengukur trafik di koridor ini, bukan merekonstruksi kecelakaannya."
+  "notes": "Sources: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. The 10 and 22 September acquisitions bracket the accident date. Emphasise: the project measures traffic in this corridor, it does not reconstruct the accident."
  },
  {
   "kind": "cover",
-  "title": "Data dan AOI",
+  "title": "Data and AOI",
   "topics": [],
   "by": null,
   "notes": ""
  },
  {
   "kind": "content",
-  "head": "Data dan AOI",
-  "sub": "Datanya apa?",
-  "lead": "Citra radar Sentinel-1 IW GRDH di koridor pelayaran Masalembo.",
+  "head": "Data and AOI",
+  "sub": "What data?",
+  "lead": "Sentinel-1 IW GRDH radar images of the Masalembo shipping corridor.",
   "items": [
-   "12 akuisisi VV dan VH, Juli sampai Desember 2026",
-   "Satu citra tiap 12 hari, orbit yang sama",
-   "AOI 20 × 20 km, piksel 10 m, UTM zona 50S",
-   "Pusat AOI 114,5576 BT, 5,2161 LS"
+   "12 VV and VH acquisitions, July to December 2026",
+   "12-day repeat, same orbit",
+   "AOI 20 × 20 km, 10 m pixels, UTM zone 50S",
+   "AOI centre 114.5576 E, 5.2161 S"
   ],
   "notes": ""
  },
  {
   "kind": "figure",
-  "head": "AOI terpadat tanpa daratan",
+  "head": "The densest AOI without land",
   "img": "aoi.jpg",
-  "alt": "Penyaringan kandidat AOI",
-  "cap": "Overview 100 × 100 km (piksel 40 m, 9 tanggal), tiap kotak kandidat 20 × 20 km: usulan 2 punya 34 kandidat kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.",
-  "notes": "Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena seluruhnya laut."
+  "alt": "AOI candidate screening",
+  "cap": "100 × 100 km overview (40 m pixels, 9 dates), each candidate box 20 × 20 km: proposal 2 has 34 ship candidates and 0% land; the initial AOI at Masalembo Island only 18.",
+  "notes": "Proposal 1 is slightly denser (37) but has 5.8% land, so it would need a coastal mask. Proposal 2 was chosen because it is entirely sea."
  },
  {
   "kind": "figure",
-  "head": "Latar laut berubah hingga 10 dB",
+  "head": "Sea background shifts by up to 10 dB",
   "img": "quicklook.jpg",
-  "alt": "Dua belas tanggal VV",
-  "cap": "Tiap panel satu AOI 20 × 20 km. Median laut VV −15,9 sampai −26,3 dB; ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang harus adaptif.",
-  "notes": "Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah."
+  "alt": "Twelve VV dates",
+  "cap": "Each panel is one 20 × 20 km AOI. VV sea median −15.9 to −26.3 dB; a fixed −10 dB threshold gives 0–196 candidates per date, so the threshold must adapt.",
+  "notes": "This is why we use CFAR. Three November–December dates are very calm and reported separately."
  },
  {
   "kind": "content",
-  "head": "Prapemrosesan",
-  "sub": "Apa yang disiapkan?",
+  "head": "Preprocessing",
+  "sub": "What is prepared?",
   "lead": null,
   "items": [
-   "Skala dB untuk tampilan, CFAR tetap pada nilai linear",
-   "Tepi 40 px dibuang karena cincin latar tidak lengkap",
-   "Tiga tanggal laut tenang ditandai (median VV &lt; −20 dB)",
-   "Lee 7×7 terbaik untuk tampilan, kontras hanya turun 1,0 dB",
-   "CFAR tetap pada citra asli agar statistik Gamma utuh"
+   "dB scale for display, CFAR stays on linear values",
+   "40 px edge removed: background ring is incomplete there",
+   "Three calm sea dates flagged (VV median &lt; −20 dB)",
+   "Lee 7×7 is best for display, contrast drops only 1.0 dB",
+   "CFAR stays on the original image to keep Gamma statistics"
   ],
-  "notes": "Median 7×7 memangkas kontras 10,4 dB dan menghapus kapal kecil. CFAR pada citra Lee menghasilkan 1.044 objek, bukan 30, karena piksel hasil filter tidak lagi mengikuti Gamma."
+  "notes": "A 7×7 median cuts contrast by 10.4 dB and erases small ships. CFAR on the Lee image with its measured ENL gives 1,044 objects instead of 30, because filtered pixels no longer follow a Gamma distribution."
  },
  {
   "kind": "cover",
-  "title": "Metode Deteksi",
+  "title": "Detection Method",
   "topics": [],
   "by": null,
   "notes": ""
  },
  {
   "kind": "figure",
-  "head": "Otsu meloloskan 60% piksel",
+  "head": "Otsu passes 60% of pixels",
   "img": "otsu_cfar.jpg",
-  "alt": "Otsu dan CFAR pada 2026-08-29",
-  "cap": "Tiap panel AOI penuh 20 × 20 km, 2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.",
-  "notes": "Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah median laut."
+  "alt": "Otsu and CFAR on 2026-08-29",
+  "cap": "Each panel is the full 20 × 20 km AOI, 2026-08-29: Otsu splits the two sides of the sea distribution; CFAR flags only 274 pixels, clustered on ships.",
+  "notes": "Ships are only about 0.001% of pixels, so the sea dominates the histogram. The Otsu threshold falls 0.5–2.9 dB below the sea median."
  },
  {
   "kind": "table",
-  "head": "Parameter CFAR",
+  "head": "CFAR parameters",
   "header": [
    "Parameter",
-   "Nilai",
-   "Alasan"
+   "Value",
+   "Reason"
   ],
   "rows": [
    [
     "Guard",
     "21 px",
-    "Lebih besar dari diameter kapal p90 ≈ 10 px"
+    "Larger than the p90 ship diameter ≈ 10 px"
    ],
    [
     "Training",
     "85 px",
-    "Sekitar 6.800 piksel latar, tetap lokal"
+    "About 6,800 background pixels, still local"
    ],
    [
     "Pfa",
     "1e-6",
-    "Sekitar 4 alarm palsu per citra"
+    "About 4 false alarm pixels per image"
    ],
    [
     "ENL",
-    "3,7",
-    "ENL laut terukur pada citra asli"
+    "3.7",
+    "Sea ENL measured on the original image"
    ],
    [
-    "Piksel 0",
+    "0 pixels",
     "NaN",
-    "Laut tenang: objek palsu 372 → 55"
+    "Calm sea: false objects 372 → 55"
    ],
    [
-    "Morfologi",
+    "Morphology",
     "closing, ≥ 5 px",
-    "Satukan fragmen, buang speckle"
+    "Join fragments, drop speckle"
    ]
   ],
-  "notes": "Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai 1e-5 (30–35 objek). Closing memakai disk radius 1."
+  "notes": "Threshold factor 5.59, or 7.5 dB above background. Object counts on normal dates are stable from Pfa 1e-8 to 1e-5 (30–35 objects). Closing uses a disk of radius 1."
  },
  {
   "kind": "figure",
-  "head": "Titik label jatuh pada objek CFAR",
+  "head": "Label points fall on CFAR objects",
   "img": "labeling.jpg",
-  "alt": "Tampilan pelabelan dan hasil CFAR pada potongan yang sama",
-  "cap": "Tiap potongan 81 × 81 px (810 m), dibuat setelah pelabelan untuk pengecekan: titik label (+) jatuh pada objek CFAR dan panjangnya terbaca.",
-  "notes": "Gambar ini pengecekan setelah pelabelan selesai. Saat melabel, tiap tanggal dipindai per petak 4 × 4 km (25 petak) tanpa melihat keluaran CFAR, jadi label tidak bias ke detektor."
+  "alt": "Labelling view and CFAR result on the same chips",
+  "cap": "Each chip is 81 × 81 px (810 m), made after labelling as a check: label points (+) fall on CFAR objects and their length is readable.",
+  "notes": "This figure is a check made after labelling. During labelling, every date was scanned in 4 × 4 km tiles (25 tiles) without seeing CFAR output, so the labels are not biased towards the detector."
  },
  {
   "kind": "content",
-  "head": "Kebenaran Dasar",
-  "sub": "Labelnya bisa dipercaya?",
+  "head": "Ground Truth",
+  "sub": "Can we trust the labels?",
   "lead": null,
   "items": [
-   "Dilabel per petak 4 × 4 km tanpa melihat detektor",
-   "295 titik: 34 kapal dan 261 bukan kapal",
-   "Set pengembangan: 6 tanggal pertama",
-   "Set uji: 6 tanggal, dilabel setelah pipeline dibekukan",
-   "Kesepakatan dengan dua pemeriksa buta 0,88 dan 0,85"
+   "Labelled in 4 × 4 km tiles without seeing the detector",
+   "295 points: 34 ships and 261 non-ships",
+   "Development set: the first 6 labelled dates",
+   "Test set: 6 dates, labelled after the pipeline was frozen",
+   "Agreement with two blind reviewers: 0.88 and 0.85"
   ],
-  "notes": "Athif menandai 26 kapal, semuanya sama dengan label utama (0,88). Terra menandai 25 kapal, semuanya cocok (0,85); kapal yang dilewatkannya sebagian besar kapal kedua dari pasangan berdekatan. Tidak ada kapal yang dilabel bukan kapal oleh pelabel lain."
+  "notes": "Athif marked 26 ships, all matching the main labels (0.88). Terra marked 25 ships, all matching (0.85); most of the ships Terra missed are the second ship of a close pair. No ship was labelled as a non-ship by another labeller."
  },
  {
   "kind": "statement",
-  "head": "Konfirmasi VH",
-  "line": "CFAR + morfologi masih<br>menyisakan 59 alarm palsu",
-  "notes": "Setelah morfologi, recall 0,97 tetapi precision hanya 0,35. Slide berikut: cara membuangnya."
+  "head": "VH Confirmation",
+  "line": "CFAR + morphology still<br>leaves 59 false alarms",
+  "notes": "After morphology, recall is 0.97 but precision only 0.35. Next slide: how to remove them."
  },
  {
   "kind": "figure",
-  "head": "VH membuang 57 dari 59 alarm palsu",
+  "head": "VH removes 57 of 59 false alarms",
   "img": "vh.jpg",
-  "alt": "Kontras VV terhadap VH",
-  "cap": "Kontras VH (AUC 0,975) memisahkan kapal dari alarm palsu; ambang 7,48 dB diambil dari teori CFAR, bukan dari label.",
-  "notes": "Dasar fisis: baja kapal mendepolarisasi, laut tidak. Biayanya 3 kapal ber-VH lemah ikut tertolak."
+  "alt": "VV contrast against VH",
+  "cap": "VH contrast (AUC 0.975) separates ships from false alarms; the 7.48 dB threshold comes from CFAR theory, not from the labels.",
+  "notes": "Physical basis: ship steel depolarises, the sea does not. The cost: 3 ships with weak VH are rejected too."
  },
  {
   "kind": "cover",
-  "title": "Hasil",
+  "title": "Results",
   "topics": [],
   "by": null,
   "notes": ""
  },
  {
   "kind": "table",
-  "head": "F1 naik dari 0,52 ke 0,91",
+  "head": "F1 rises from 0.52 to 0.91",
   "header": [
-   "Tahap",
-   "Deteksi",
+   "Stage",
+   "Detections",
    "TP",
    "FP",
    "FN",
@@ -189,103 +189,103 @@
   "rows": [
    [
     "Otsu",
-    "105.275",
+    "105,275",
     "9",
-    "105.266",
+    "105,266",
     "24",
-    "0,00",
-    "0,27",
-    "0,00"
+    "0.00",
+    "0.27",
+    "0.00"
    ],
    [
-    "CFAR mentah",
-    "1.592",
+    "Raw CFAR",
+    "1,592",
     "33",
-    "1.558",
+    "1,558",
     "0",
-    "0,02",
-    "1,00",
-    "0,04"
+    "0.02",
+    "1.00",
+    "0.04"
    ],
    [
-    "+ morfologi",
+    "+ morphology",
     "92",
     "32",
     "59",
     "1",
-    "0,35",
-    "0,97",
-    "0,52"
+    "0.35",
+    "0.97",
+    "0.52"
    ],
    [
-    "+ konfirmasi VH",
+    "+ VH confirmation",
     "32",
     "29",
     "2",
     "4",
-    "0,94",
-    "0,88",
-    "0,91"
+    "0.94",
+    "0.88",
+    "0.91"
    ]
   ],
-  "notes": "Evaluasi per objek pada 12 tanggal: titik label dan centroid dipasangkan satu-satu dalam 100 m. F1 stabil untuk toleransi 100 m ke atas. P = precision, R = recall."
+  "notes": "Per-object evaluation on 12 dates: label points and centroids are paired one-to-one within 100 m. F1 is stable for tolerances of 100 m and above. P = precision, R = recall."
  },
  {
   "kind": "content",
-  "head": "Set Uji",
-  "sub": "Hanya cocok di data pengembangan?",
-  "lead": "Tidak: F1 0,89 di set pengembangan, 0,95 di set uji.",
+  "head": "Test Set",
+  "sub": "Does it only fit the development data?",
+  "lead": "No: F1 0.89 on the development set, 0.95 on the test set.",
   "items": [
-   "Sisa kesalahan: 2 alarm palsu, 4 kapal terlewat",
-   "3 kapal terlewat ber-VH lemah di laut tenang",
-   "1 kapal kecil tertutup kapal terang di dekatnya"
+   "Remaining errors: 2 false alarms, 4 missed ships",
+   "3 ships with weak VH rejected by VH confirmation",
+   "1 small ship masked by a bright ship nearby"
   ],
-  "notes": "Set uji kecil (9 kapal), jadi ketidakpastiannya besar, tetapi tidak ada tanda pipeline hanya cocok untuk tanggal pengembangan."
+  "notes": "The test set is small (9 ships), so uncertainty is large, but there is no sign that the pipeline only fits the development dates."
  },
  {
   "kind": "figure",
-  "head": "Kapal kecil tertutup kapal terang",
+  "head": "Small ship masked by a bright ship",
   "img": "failure.jpg",
-  "alt": "Diagnosis target masking",
-  "cap": "Potongan 120 × 120 px (1,2 km), 2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px); dengan censoring objek terang 32 piksel lolos.",
-  "notes": "Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final."
+  "alt": "Target masking diagnosis",
+  "cap": "120 × 120 px chip (1.2 km), 2026-12-03: the CFAR ring background rises from −25.6 to −10.9 dB, only 3 pixels pass (limit 5 px); with the bright object censored, 32 pixels pass.",
+  "notes": "Target masking. Censoring is noted as a proposed improvement and is not part of the final pipeline."
  },
  {
   "kind": "figure",
-  "head": "ML tidak mengalahkan satu ambang VH",
+  "head": "ML does not beat a single VH threshold",
   "img": "ml.jpg",
-  "alt": "Perbandingan aturan VH dan model ML",
-  "cap": "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; random forest F1 0,82. Accuracy 0,93 dan 0,95; random forest 0,88 dan 0,95.",
-  "notes": "Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis."
+  "alt": "Comparison of the VH rule and ML models",
+  "cap": "Leave-one-date-out on the development set and once on the test set. Logistic regression is identical to the VH rule; random forest F1 0.82. Accuracy 0.93 and 0.95; random forest 0.88 and 0.95.",
+  "notes": "The VH rule stays: equally accurate, simpler, and physically explainable."
  },
  {
   "kind": "figure",
-  "head": "32 kapal dalam 12 akuisisi",
+  "head": "32 ships in 12 acquisitions",
   "img": "peta.jpg",
-  "alt": "Peta akhir trafik kapal",
-  "cap": "AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.",
-  "notes": "Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap."
+  "alt": "Final ship traffic map",
+  "cap": "AOI 20 × 20 km, analysis area 19.2 × 19.2 km: mean 2.7 ships per acquisition (0–8), median return length 121 m, 0.72 detections per 100 km² per acquisition.",
+  "notes": "Hot spots in the north-east and east of the AOI. There are too few ships to infer a fixed lane."
  },
  {
   "kind": "content",
-  "head": "Kesimpulan",
-  "sub": "Jadi apa hasilnya?",
+  "head": "Conclusions",
+  "sub": "So what did we find?",
   "lead": null,
   "items": [
-   "F1 0,91 pada 12 tanggal, 0,95 pada set uji",
-   "Konfirmasi VH langkah paling menentukan",
-   "ML tidak lebih baik dari aturan berbasis fisika",
-   "Keterbatasan: 33 kapal berlabel, tanpa data AIS",
-   "Perbaikan: censoring objek terang di cincin latar"
+   "F1 0.91 on 12 dates, 0.95 on the test set",
+   "VH confirmation is the most decisive step",
+   "ML is no better than the physics-based rule",
+   "Limitations: 33 labelled ships, no AIS data",
+   "Improvement: censor bright objects in the background ring"
   ],
   "notes": ""
  },
  {
   "kind": "end",
-  "text": "Ada pertanyaan?"
+  "text": "Any questions?"
  },
  {
   "kind": "end",
-  "text": "Terima kasih"
+  "text": "Thank you"
  }
 ]

@@ -1,4 +1,4 @@
-"""Uji implementasi CFAR pada data sintetis."""
+"""Tests of the CFAR implementation on synthetic data."""
 
 import time
 import unittest
@@ -20,8 +20,8 @@ class TestCFAR(unittest.TestCase):
         binary = segment_cfar(noise, guard_size=10, window_size=42,
                               pfa=1e-3, enl=3.7)
         fraction = float(binary.mean())
-        # Nilai teori 1e-3; estimasi lokal dan finite sample membuatnya
-        # bervariasi, tetapi harus tetap dalam orde yang sama.
+        # The theoretical value is 1e-3; local estimation and the finite sample
+        # make it vary, but it must stay in the same order of magnitude.
         self.assertGreater(fraction, 3e-4)
         self.assertLess(fraction, 3e-3)
 
@@ -72,8 +72,8 @@ class TestCFAR(unittest.TestCase):
         segment_cfar(noise, guard_size=10, window_size=42,
                      pfa=1e-3, enl=3.7)
         elapsed = time.perf_counter() - start
-        # Target tugas: sekitar 1 detik. Batas longgar agar tidak gagal di
-        # mesin yang lebih lambat.
+        # Assignment target: about 1 second. The limit is loose so the test does
+        # not fail on slower machines.
         self.assertLess(elapsed, 5.0)
 
 

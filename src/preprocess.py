@@ -1,4 +1,4 @@
-"""Fungsi prapemrosesan citra Sentinel-1."""
+"""Preprocessing functions for Sentinel-1 images."""
 
 from typing import Any, Tuple
 
@@ -7,12 +7,12 @@ from rasterio.windows import from_bounds
 
 
 def linear_to_db(array: np.ndarray, eps: float = 1e-10) -> np.ndarray:
-    """Mengubah intensitas linear menjadi dB; eps mencegah log nol."""
+    """Convert linear intensity to dB; eps prevents log of zero."""
     return 10.0 * np.log10(np.maximum(array, eps))
 
 
 def crop_to_aoi(array: np.ndarray, transform: Any, aoi: Any, crs: Any) -> Tuple[np.ndarray, Any]:
-    """Memotong array berdasarkan batas AOI; parameter aoi berupa GeoDataFrame."""
+    """Crop an array to the AOI bounds; the aoi parameter is a GeoDataFrame."""
     import rasterio
 
     bounds = aoi.to_crs(crs).total_bounds
@@ -28,12 +28,12 @@ def crop_to_aoi(array: np.ndarray, transform: Any, aoi: Any, crs: Any) -> Tuple[
 
 
 def apply_land_mask(array: np.ndarray, land_mask: np.ndarray) -> np.ndarray:
-    """Menerapkan mask daratan; piksel daratan diberi NaN."""
+    """Apply a land mask; land pixels become NaN."""
     return np.where(land_mask.astype(bool), np.nan, array)
 
 
 def contrast_stretch(array: np.ndarray, low_pct: float = 2.0, high_pct: float = 98.0) -> np.ndarray:
-    """Merentangkan kontras dari persentil rendah ke persentil tinggi."""
+    """Stretch contrast from the low percentile to the high percentile."""
     valid = array[np.isfinite(array)]
     if valid.size == 0:
         return np.array(array, copy=True)
@@ -45,11 +45,11 @@ def contrast_stretch(array: np.ndarray, low_pct: float = 2.0, high_pct: float = 
 
 
 def estimate_enl(array: np.ndarray, mask: np.ndarray = None, block: int = 50) -> float:
-    """Estimasi Equivalent Number of Looks (ENL = mean^2 / var) pada blok laut homogen.
+    """Estimate the Equivalent Number of Looks (ENL = mean^2 / var) on homogeneous sea blocks.
 
-    Citra dibagi menjadi blok block x block piksel; hanya blok yang seluruhnya True pada
-    mask yang dihitung. Median ENL antarblok dikembalikan agar tahan terhadap blok
-    yang berisi target atau variasi angin.
+    The image is split into block x block pixel blocks; only blocks that are entirely True in
+    the mask are counted. The median ENL across blocks is returned so that it is robust to blocks
+    containing targets or wind variation.
     """
     if mask is None:
         mask = np.isfinite(array)
@@ -66,13 +66,13 @@ def estimate_enl(array: np.ndarray, mask: np.ndarray = None, block: int = 50) ->
 
 
 def lee_filter(array: np.ndarray, size: int = 7, enl: float = None) -> np.ndarray:
-    """Lee filter (Lee, 1980) untuk citra intensitas SAR skala linear.
+    """Lee filter (Lee, 1980) for linear-scale SAR intensity images.
 
-    out = mean + w * (pixel - mean), dengan w = 1 - Cu^2 / Ci^2 dibatasi ke [0, 1].
-    Cu^2 = 1 / ENL adalah variasi speckle; Ci^2 = var_lokal / mean_lokal^2 adalah
-    variasi lokal. Di laut homogen (Ci ~ Cu) w ~ 0 sehingga piksel dihaluskan; di
-    sekitar target (Ci >> Cu) w ~ 1 sehingga nilai asli dipertahankan.
-    Parameter size adalah ukuran jendela (piksel); enl diestimasi dari citra bila None.
+    out = mean + w * (pixel - mean), with w = 1 - Cu^2 / Ci^2 limited to [0, 1].
+    Cu^2 = 1 / ENL is the speckle variation; Ci^2 = local_var / local_mean^2 is the
+    local variation. Over homogeneous sea (Ci ~ Cu) w ~ 0, so pixels are smoothed; around
+    targets (Ci >> Cu) w ~ 1, so the original value is preserved.
+    The size parameter is the window size (pixels); enl is estimated from the image if None.
     """
     from scipy.ndimage import uniform_filter
 
@@ -89,14 +89,14 @@ def lee_filter(array: np.ndarray, size: int = 7, enl: float = None) -> np.ndarra
 
 
 def edge_mask(shape: Tuple[int, int], width: int) -> np.ndarray:
-    """Mask True untuk piksel yang berjarak >= width dari tepi citra."""
+    """Mask that is True for pixels at a distance >= width from the image edge."""
     mask = np.zeros(shape, dtype=bool)
     mask[width:shape[0] - width, width:shape[1] - width] = True
     return mask
 
 
 def median_filter(array: np.ndarray, size: int = 7) -> np.ndarray:
-    """Pembungkus tipis filter median; parameter size adalah ukuran jendela piksel."""
+    """Thin wrapper around the median filter; size is the window size in pixels."""
     from scipy.ndimage import median_filter as scipy_median
 
     return scipy_median(array, size=size)

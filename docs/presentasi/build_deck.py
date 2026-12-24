@@ -1,9 +1,9 @@
-"""Bangun deck presentasi Ship-Traffic dari template dark-gold-presentation (gaya modul kuliah).
+"""Build the Ship-Traffic presentation deck from the dark-gold-presentation template (lecture module style).
 
     python docs/presentasi/build_deck.py
 
-Keluaran: docs/presentasi/Ship-Traffic-Presentasi.html (gambar di docs/presentasi/img/).
-Angka diambil dari results/tables/ (keadaan 6 Desember 2026). Versi PPTX: build_pptx.js, isi sama.
+Output: docs/presentasi/Ship-Traffic-Presentasi.html (images in docs/presentasi/img/).
+Figures come from results/tables/ (as of 6 December 2026). PPTX version: build_pptx.js, same content.
 """
 import json
 import re
@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 TEMPLATE = Path.home() / ".claude/skills/dark-gold-presentation/assets/deck-template.html"
 OUT = HERE / "Ship-Traffic-Presentasi.html"
-DATA_OUT = HERE / "deck_isi.json"   # isi slide terstruktur untuk build_pptx.js
+DATA_OUT = HERE / "deck_isi.json"   # structured slide content for build_pptx.js
 DATA = []
 DIAG = ('    <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/>'
         '<line x1="0" y1="714" x2="1280" y2="572"/></svg>\n')
@@ -69,131 +69,133 @@ def end(text):
     return section("frame", text, f'    <div class="end">{text}</div>\n')
 
 
-# ---- isi deck; build_pptx.js memakai teks yang sama, ubah keduanya bila isi berubah ----
+# ---- deck content; build_pptx.js uses the same text through deck_isi.json ----
 S = [
-    cover("Deteksi Trafik Kapal Masalembo",
-          ["Data dan AOI", "Metode deteksi", "Hasil dan kesimpulan"],
-          "Kelompok 9B · Tugas Besar Pengolahan Citra Digital ITK 2026",
-          "Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. "
-          "Tiga topik ini sekaligus agenda."),
+    cover("Masalembo Ship Traffic Detection",
+          ["Data and AOI", "Detection method", "Results and conclusions"],
+          "Group 9B · Digital Image Processing Final Project, ITK 2026",
+          "Introduce the group: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. "
+          "These three topics are also the agenda."),
 
-    content("Latar Belakang", "Kenapa Masalembo?",
-            "Koridor Jawa–Kalimantan–Sulawesi yang rawan kecelakaan kapal.",
-            ["13 September 2026: KMP Virgo Transport 8 tenggelam",
-             "243 orang di kapal, rute Surabaya–Banjarmasin",
-             "Tidak semua kapal memancarkan AIS",
-             "Radar merekam kapal malam hari dan menembus awan"],
-            "Sumber: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. Akuisisi 10 dan 22 September mengapit tanggal "
-            "kejadian. Tekankan: proyek mengukur trafik di koridor ini, bukan merekonstruksi kecelakaannya."),
+    content("Background", "Why Masalembo?",
+            "An accident-prone Java–Kalimantan–Sulawesi corridor.",
+            ["13 September 2026: KMP Virgo Transport 8 sank",
+             "243 people aboard, Surabaya–Banjarmasin route",
+             "Not every ship transmits AIS",
+             "Radar records ships at night and through clouds"],
+            "Sources: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. The 10 and 22 September acquisitions bracket the "
+            "accident date. Emphasise: the project measures traffic in this corridor, it does not reconstruct the accident."),
 
-    cover("Data dan AOI"),
-    content("Data dan AOI", "Datanya apa?",
-            "Citra radar Sentinel-1 IW GRDH di koridor pelayaran Masalembo.",
-            ["12 akuisisi VV dan VH, Juli sampai Desember 2026",
-             "Satu citra tiap 12 hari, orbit yang sama",
-             "AOI 20 × 20 km, piksel 10 m, UTM zona 50S",
-             "Pusat AOI 114,5576 BT, 5,2161 LS"]),
-    figure("AOI terpadat tanpa daratan", "aoi.jpg", "Penyaringan kandidat AOI",
-           "Overview 100 × 100 km (piksel 40 m, 9 tanggal), tiap kotak kandidat 20 × 20 km: usulan 2 punya 34 kandidat "
-           "kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.",
-           "Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena "
-           "seluruhnya laut."),
-    figure("Latar laut berubah hingga 10 dB", "quicklook.jpg", "Dua belas tanggal VV",
-           "Tiap panel satu AOI 20 × 20 km. Median laut VV −15,9 sampai −26,3 dB; ambang tetap −10 dB memberi 0–196 "
-           "kandidat per tanggal, jadi ambang harus adaptif.",
-           "Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah."),
-    content("Prapemrosesan", "Apa yang disiapkan?", None,
-            ["Skala dB untuk tampilan, CFAR tetap pada nilai linear",
-             "Tepi 40 px dibuang karena cincin latar tidak lengkap",
-             "Tiga tanggal laut tenang ditandai (median VV &lt; −20 dB)",
-             "Lee 7×7 terbaik untuk tampilan, kontras hanya turun 1,0 dB",
-             "CFAR tetap pada citra asli agar statistik Gamma utuh"],
-            "Median 7×7 memangkas kontras 10,4 dB dan menghapus kapal kecil. CFAR pada citra Lee menghasilkan 1.044 "
-            "objek, bukan 30, karena piksel hasil filter tidak lagi mengikuti Gamma."),
+    cover("Data and AOI"),
+    content("Data and AOI", "What data?",
+            "Sentinel-1 IW GRDH radar images of the Masalembo shipping corridor.",
+            ["12 VV and VH acquisitions, July to December 2026",
+             "12-day repeat, same orbit",
+             "AOI 20 × 20 km, 10 m pixels, UTM zone 50S",
+             "AOI centre 114.5576 E, 5.2161 S"]),
+    figure("The densest AOI without land", "aoi.jpg", "AOI candidate screening",
+           "100 × 100 km overview (40 m pixels, 9 dates), each candidate box 20 × 20 km: proposal 2 has 34 ship "
+           "candidates and 0% land; the initial AOI at Masalembo Island only 18.",
+           "Proposal 1 is slightly denser (37) but has 5.8% land, so it would need a coastal mask. Proposal 2 was chosen because "
+           "it is entirely sea."),
+    figure("Sea background shifts by up to 10 dB", "quicklook.jpg", "Twelve VV dates",
+           "Each panel is one 20 × 20 km AOI. VV sea median −15.9 to −26.3 dB; a fixed −10 dB threshold gives 0–196 "
+           "candidates per date, so the threshold must adapt.",
+           "This is why we use CFAR. Three November–December dates are very calm and reported separately."),
+    content("Preprocessing", "What is prepared?", None,
+            ["dB scale for display, CFAR stays on linear values",
+             "40 px edge removed: background ring is incomplete there",
+             "Three calm sea dates flagged (VV median &lt; −20 dB)",
+             "Lee 7×7 is best for display, contrast drops only 1.0 dB",
+             "CFAR stays on the original image to keep Gamma statistics"],
+            "A 7×7 median cuts contrast by 10.4 dB and erases small ships. CFAR on the Lee image with its measured ENL gives 1,044 "
+            "objects instead of 30, because filtered pixels no longer follow a Gamma distribution."),
 
-    cover("Metode Deteksi"),
-    figure("Otsu meloloskan 60% piksel", "otsu_cfar.jpg", "Otsu dan CFAR pada 2026-08-29",
-           "Tiap panel AOI penuh 20 × 20 km, 2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai "
-           "274 piksel yang mengumpul pada kapal.",
-           "Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah "
-           "median laut."),
-    table("Parameter CFAR", ["Parameter", "Nilai", "Alasan"], [
-        ["Guard", "21 px", "Lebih besar dari diameter kapal p90 ≈ 10 px"],
-        ["Training", "85 px", "Sekitar 6.800 piksel latar, tetap lokal"],
-        ["Pfa", "1e-6", "Sekitar 4 alarm palsu per citra"],
-        ["ENL", "3,7", "ENL laut terukur pada citra asli"],
-        ["Piksel 0", "NaN", "Laut tenang: objek palsu 372 → 55"],
-        ["Morfologi", "closing, ≥ 5 px", "Satukan fragmen, buang speckle"]],
-        "Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai "
-        "1e-5 (30–35 objek). Closing memakai disk radius 1."),
-    figure("Titik label jatuh pada objek CFAR", "labeling.jpg", "Tampilan pelabelan dan hasil CFAR pada potongan yang sama",
-           "Tiap potongan 81 × 81 px (810 m), dibuat setelah pelabelan untuk pengecekan: titik label (+) jatuh pada "
-           "objek CFAR dan panjangnya terbaca.",
-           "Gambar ini pengecekan setelah pelabelan selesai. Saat melabel, tiap tanggal dipindai per petak 4 × 4 km "
-           "(25 petak) tanpa melihat keluaran CFAR, jadi label tidak bias ke detektor."),
-    content("Kebenaran Dasar", "Labelnya bisa dipercaya?", None,
-            ["Dilabel per petak 4 × 4 km tanpa melihat detektor",
-             "295 titik: 34 kapal dan 261 bukan kapal",
-             "Set pengembangan: 6 tanggal pertama",
-             "Set uji: 6 tanggal, dilabel setelah pipeline dibekukan",
-             "Kesepakatan dengan dua pemeriksa buta 0,88 dan 0,85"],
-            "Athif menandai 26 kapal, semuanya sama dengan label utama (0,88). Terra menandai 25 kapal, semuanya cocok "
-            "(0,85); kapal yang dilewatkannya sebagian besar kapal kedua dari pasangan berdekatan. Tidak ada kapal "
-            "yang dilabel bukan kapal oleh pelabel lain."),
-    statement("Konfirmasi VH", "CFAR + morfologi masih<br>menyisakan 59 alarm palsu",
-              "Setelah morfologi, recall 0,97 tetapi precision hanya 0,35. Slide berikut: cara membuangnya."),
-    figure("VH membuang 57 dari 59 alarm palsu", "vh.jpg", "Kontras VV terhadap VH",
-           "Kontras VH (AUC 0,975) memisahkan kapal dari alarm palsu; ambang 7,48 dB diambil dari teori CFAR, "
-           "bukan dari label.",
-           "Dasar fisis: baja kapal mendepolarisasi, laut tidak. Biayanya 3 kapal ber-VH lemah ikut tertolak."),
+    cover("Detection Method"),
+    figure("Otsu passes 60% of pixels", "otsu_cfar.jpg", "Otsu and CFAR on 2026-08-29",
+           "Each panel is the full 20 × 20 km AOI, 2026-08-29: Otsu splits the two sides of the sea distribution; CFAR flags only "
+           "274 pixels, clustered on ships.",
+           "Ships are only about 0.001% of pixels, so the sea dominates the histogram. The Otsu threshold falls 0.5–2.9 dB below "
+           "the sea median."),
+    table("CFAR parameters", ["Parameter", "Value", "Reason"], [
+        ["Guard", "21 px", "Larger than the p90 ship diameter ≈ 10 px"],
+        ["Training", "85 px", "About 6,800 background pixels, still local"],
+        ["Pfa", "1e-6", "About 4 false alarm pixels per image"],
+        ["ENL", "3.7", "Sea ENL measured on the original image"],
+        ["0 pixels", "NaN", "Calm sea: false objects 372 → 55"],
+        ["Morphology", "closing, ≥ 5 px", "Join fragments, drop speckle"]],
+        "Threshold factor 5.59, or 7.5 dB above background. Object counts on normal dates are stable from Pfa 1e-8 to "
+        "1e-5 (30–35 objects). Closing uses a disk of radius 1."),
+    figure("Label points fall on CFAR objects", "labeling.jpg", "Labelling view and CFAR result on the same chips",
+           "Each chip is 81 × 81 px (810 m), made after labelling as a check: label points (+) fall on "
+           "CFAR objects and their length is readable.",
+           "This figure is a check made after labelling. During labelling, every date was scanned in 4 × 4 km tiles "
+           "(25 tiles) without seeing CFAR output, so the labels are not biased towards the detector."),
+    content("Ground Truth", "Can we trust the labels?", None,
+            ["Labelled in 4 × 4 km tiles without seeing the detector",
+             "295 points: 34 ships and 261 non-ships",
+             "Development set: the first 6 labelled dates",
+             "Test set: 6 dates, labelled after the pipeline was frozen",
+             "Agreement with two blind reviewers: 0.88 and 0.85"],
+            "Athif marked 26 ships, all matching the main labels (0.88). Terra marked 25 ships, all matching "
+            "(0.85); most of the ships Terra missed are the second ship of a close pair. No ship "
+            "was labelled as a non-ship by another labeller."),
+    statement("VH Confirmation", "CFAR + morphology still<br>leaves 59 false alarms",
+              "After morphology, recall is 0.97 but precision only 0.35. Next slide: how to remove them."),
+    figure("VH removes 57 of 59 false alarms", "vh.jpg", "VV contrast against VH",
+           "VH contrast (AUC 0.975) separates ships from false alarms; the 7.48 dB threshold comes from CFAR theory, "
+           "not from the labels.",
+           "Physical basis: ship steel depolarises, the sea does not. The cost: 3 ships with weak VH are rejected too."),
 
-    cover("Hasil"),
-    table("F1 naik dari 0,52 ke 0,91", ["Tahap", "Deteksi", "TP", "FP", "FN", "P", "R", "F1"], [
-        ["Otsu", "105.275", "9", "105.266", "24", "0,00", "0,27", "0,00"],
-        ["CFAR mentah", "1.592", "33", "1.558", "0", "0,02", "1,00", "0,04"],
-        ["+ morfologi", "92", "32", "59", "1", "0,35", "0,97", "0,52"],
-        ["+ konfirmasi VH", "32", "29", "2", "4", "0,94", "0,88", "0,91"]],
-        "Evaluasi per objek pada 12 tanggal: titik label dan centroid dipasangkan satu-satu dalam 100 m. F1 stabil "
-        "untuk toleransi 100 m ke atas. P = precision, R = recall."),
-    content("Set Uji", "Hanya cocok di data pengembangan?",
-            "Tidak: F1 0,89 di set pengembangan, 0,95 di set uji.",
-            ["Sisa kesalahan: 2 alarm palsu, 4 kapal terlewat",
-             "3 kapal terlewat ber-VH lemah di laut tenang",
-             "1 kapal kecil tertutup kapal terang di dekatnya"],
-            "Set uji kecil (9 kapal), jadi ketidakpastiannya besar, tetapi tidak ada tanda pipeline hanya cocok untuk "
-            "tanggal pengembangan."),
-    figure("Kapal kecil tertutup kapal terang", "failure.jpg", "Diagnosis target masking",
-           "Potongan 120 × 120 px (1,2 km), 2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel "
-           "lolos (batas 5 px); dengan censoring objek terang 32 piksel lolos.",
-           "Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final."),
-    figure("ML tidak mengalahkan satu ambang VH", "ml.jpg", "Perbandingan aturan VH dan model ML",
-           "Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; "
-           "random forest F1 0,82. Accuracy 0,93 dan 0,95; random forest 0,88 dan 0,95.",
-           "Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis."),
-    figure("32 kapal dalam 12 akuisisi", "peta.jpg", "Peta akhir trafik kapal",
-           "AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang "
-           "pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.",
-           "Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap."),
-    content("Kesimpulan", "Jadi apa hasilnya?", None,
-            ["F1 0,91 pada 12 tanggal, 0,95 pada set uji",
-             "Konfirmasi VH langkah paling menentukan",
-             "ML tidak lebih baik dari aturan berbasis fisika",
-             "Keterbatasan: 33 kapal berlabel, tanpa data AIS",
-             "Perbaikan: censoring objek terang di cincin latar"]),
-    end("Ada pertanyaan?"),
-    end("Terima kasih"),
+    cover("Results"),
+    table("F1 rises from 0.52 to 0.91", ["Stage", "Detections", "TP", "FP", "FN", "P", "R", "F1"], [
+        ["Otsu", "105,275", "9", "105,266", "24", "0.00", "0.27", "0.00"],
+        ["Raw CFAR", "1,592", "33", "1,558", "0", "0.02", "1.00", "0.04"],
+        ["+ morphology", "92", "32", "59", "1", "0.35", "0.97", "0.52"],
+        ["+ VH confirmation", "32", "29", "2", "4", "0.94", "0.88", "0.91"]],
+        "Per-object evaluation on 12 dates: label points and centroids are paired one-to-one within 100 m. F1 is stable "
+        "for tolerances of 100 m and above. P = precision, R = recall."),
+    content("Test Set", "Does it only fit the development data?",
+            "No: F1 0.89 on the development set, 0.95 on the test set.",
+            ["Remaining errors: 2 false alarms, 4 missed ships",
+             "3 ships with weak VH rejected by VH confirmation",
+             "1 small ship masked by a bright ship nearby"],
+            "The test set is small (9 ships), so uncertainty is large, but there is no sign that the pipeline only fits the "
+            "development dates."),
+    figure("Small ship masked by a bright ship", "failure.jpg", "Target masking diagnosis",
+           "120 × 120 px chip (1.2 km), 2026-12-03: the CFAR ring background rises from −25.6 to −10.9 dB, only 3 pixels "
+           "pass (limit 5 px); with the bright object censored, 32 pixels pass.",
+           "Target masking. Censoring is noted as a proposed improvement and is not part of the final pipeline."),
+    figure("ML does not beat a single VH threshold", "ml.jpg", "Comparison of the VH rule and ML models",
+           "Leave-one-date-out on the development set and once on the test set. Logistic regression is identical to the VH rule; "
+           "random forest F1 0.82. Accuracy 0.93 and 0.95; random forest 0.88 and 0.95.",
+           "The VH rule stays: equally accurate, simpler, and physically explainable."),
+    figure("32 ships in 12 acquisitions", "peta.jpg", "Final ship traffic map",
+           "AOI 20 × 20 km, analysis area 19.2 × 19.2 km: mean 2.7 ships per acquisition (0–8), median return "
+           "length 121 m, 0.72 detections per 100 km² per acquisition.",
+           "Hot spots in the north-east and east of the AOI. There are too few ships to infer a fixed lane."),
+    content("Conclusions", "So what did we find?", None,
+            ["F1 0.91 on 12 dates, 0.95 on the test set",
+             "VH confirmation is the most decisive step",
+             "ML is no better than the physics-based rule",
+             "Limitations: 33 labelled ships, no AIS data",
+             "Improvement: censor bright objects in the background ring"]),
+    end("Any questions?"),
+    end("Thank you"),
 ]
 
 t = TEMPLATE.read_text()
-t = re.sub(r"<!-- Dark & Gold Presentation Template.*?-->\n", "", t)   # repo tanpa lisensi: header dihapus
-t = t.replace("<title>Penanganan Kesalahan</title>", "<title>Deteksi Trafik Kapal Masalembo · Kelompok 9B</title>")
+t = re.sub(r"<!-- Dark & Gold Presentation Template.*?-->\n", "", t)   # repo has no licence: header removed
+t = t.replace("<title>Penanganan Kesalahan</title>", "<title>Masalembo Ship Traffic Detection · Group 9B</title>")
+t = t.replace('<html lang="id">', '<html lang="en">')
+t = t.replace("← → navigasi · F layar penuh · O ringkasan", "← → navigate · F full screen · O overview")
 a = t.index('<main class="stage" id="stage">') + len('<main class="stage" id="stage">')
 b = t.index("</main>")
 t = t[:a] + "\n\n" + "".join(S) + t[b:]
-# alas putih mengikuti ukuran gambar (bukan selebar slide), supaya gambar tinggi tidak dikelilingi pita putih
+# the white mat follows the image size (not the slide width), so tall images are not surrounded by white bands
 t = t.replace(".figure.mat{background:#fafafa;padding:10px}",
               ".figure.mat{background:none;padding:0}\n.figure.mat img{background:#fafafa;padding:10px}")
-# font ikut repo (docs/presentasi/fonts, .ttf berlisensi OFL): tambahkan sebagai cadangan setelah .woff2
+# fonts ship with the repo (docs/presentasi/fonts, OFL-licensed .ttf): add them as a fallback after the .woff2
 for f in ("BebasNeue-Regular", "Poppins-Regular", "Poppins-ExtraLightItalic"):
     t = t.replace(f'url("fonts/{f}.woff2") format("woff2")',
                   f'url("fonts/{f}.woff2") format("woff2"),url("fonts/{f}.ttf") format("truetype")')

@@ -1,41 +1,41 @@
-# Data citra
+# Image Data
 
-GeoTIFF mentah disimpan pada Google Drive, **bukan** repository Git:
+Raw GeoTIFFs are stored on Google Drive, **not** in the Git repository:
 
-[Folder Google Drive dataset](https://drive.google.com/drive/folders/12A_iHhy28JFPORsoAK2LcWTwFo-6Ot0b) (akses terbatas akun institusi; masuk dengan akun kampus).
+[Dataset folder on Google Drive](https://drive.google.com/drive/folders/12A_iHhy28JFPORsoAK2LcWTwFo-6Ot0b) (access limited to institutional accounts; sign in with a campus account).
 
-Proyek memakai 12 tanggal citra Sentinel-1 GRD (IW, polarisasi VV dan VH). Penamaan berkas:
+The project uses 12 dates of Sentinel-1 GRD images (IW, VV and VH polarisation). File naming:
 
 ```text
 S1_YYYYMMDD_VV.tif
 S1_YYYYMMDD_VH.tif
 ```
 
-Setiap scene juga dicatat pada `scene_table.csv`. Jangan menambahkan berkas GeoTIFF ke Git; berkas di bawah `data/raw/` diabaikan oleh `.gitignore`.
+Each scene is also listed in `scene_table.csv`. Do not add GeoTIFF files to Git; files under `data/raw/` are ignored by `.gitignore`.
 
-## Cara mengunduh (otomatis)
+## How to Download (automatic)
 
-Langkah ini hanya untuk mulai dari nol. Anggota kelompok cukup menyalin `raw/` dari folder Drive kelompok (bagian bawah) ke `data/raw/`;
-`aoi/aoi.geojson` yang benar sudah ada di repo dan jangan dibuat ulang. Cek dengan
-`python -c "import rasterio; print(rasterio.open('data/raw/S1_20260712_VV.tif').bounds)"`: hasilnya harus
+These steps are only for starting from scratch. Group members only need to copy `raw/` from the group's Drive folder (see below) to `data/raw/`;
+the correct `aoi/aoi.geojson` is already in the repo and should not be recreated. Check with
+`python -c "import rasterio; print(rasterio.open('data/raw/S1_20260712_VV.tif').bounds)"`: the result must be
 `left=219260, bottom=9412920, right=239260, top=9432920`.
 
 ```bash
-python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # AOI kelompok (sudah ada di repo)
-python scripts/s1_download.py search       # isi scene_table.csv dari katalog CDSE (tanpa login)
-cp .env.example .env                       # lalu isi CDSE_CLIENT_ID dan CDSE_CLIENT_SECRET
-python scripts/s1_download.py download     # unduh potongan AOI per tanggal
+python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # the group's AOI (already in the repo)
+python scripts/s1_download.py search       # fill scene_table.csv from the CDSE catalogue (no login)
+cp .env.example .env                       # then fill in CDSE_CLIENT_ID and CDSE_CLIENT_SECRET
+python scripts/s1_download.py download     # download the AOI crop per date
 ```
 
-Setiap tanggal menghasilkan `S1_YYYYMMDD_VV.tif` dan `S1_YYYYMMDD_VH.tif`: sigma0 linear (float32), EPSG:32750, piksel 10 m, NaN di luar liputan.
+Each date yields `S1_YYYYMMDD_VV.tif` and `S1_YYYYMMDD_VH.tif`: linear sigma0 (float32), EPSG:32750, 10 m pixels, NaN outside coverage.
 
-## Salinan dataset di Google Drive
+## Dataset Copy on Google Drive
 
-Folder Drive kelompok (tautan di atas) berisi `raw/` (24 GeoTIFF VV/VH dari 12 tanggal). Isinya sama byte demi byte
-dengan `raw/` di `Ship-Traffic-dataset.zip` (±640 MB, juga berisi `processed/` dan `BACA_SAYA.txt`).
+The group's Drive folder (link above) contains `raw/` (24 VV/VH GeoTIFFs from 12 dates). Its contents are byte-for-byte identical
+to `raw/` in `Ship-Traffic-dataset.zip` (±640 MB, which also contains `processed/` and `BACA_SAYA.txt`).
 
-- **Lokal:** unduh `raw/` (atau zip) lalu salin isinya ke `data/raw/`, kemudian jalankan cek batas di atas.
-- **Colab:** buka folder dengan akun institusi, klik kanan → *Organize* → *Add shortcut* ke MyDrive, lalu ganti
-  `TODO_DRIVE_DATA_FOLDER` di sel setup notebook dengan nama folder itu. Cukup `raw/`; notebook 02–03 membuat
-  `processed/` di folder yang sama, sehingga akun yang menjalankan perlu akses Editor. Dengan akses Viewer, salin
-  `raw/` ke Drive sendiri dan pakai nama salinan itu.
+- **Local:** download `raw/` (or the zip), copy its contents to `data/raw/`, then run the bounds check above.
+- **Colab:** open the folder with an institutional account, right-click → *Organize* → *Add shortcut* to MyDrive, then replace
+  `TODO_DRIVE_DATA_FOLDER` in the notebook setup cell with that folder's name. `raw/` is enough; notebooks 02–03 create
+  `processed/` in the same folder, so the account that runs them needs Editor access. With Viewer access, copy
+  `raw/` to your own Drive and use the name of that copy.

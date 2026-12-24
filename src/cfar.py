@@ -1,9 +1,9 @@
-"""Segmentasi CFAR (Cell Averaging) untuk deteksi target pada citra SAR.
+"""CFAR (Cell Averaging) segmentation for target detection in SAR images.
 
-Implementasi ini memakai model clutter Gamma dengan *equivalent number of
-looks* (ENL) yang dapat diatur. Ambang lokal dibangun dari rerata cincin
-training di sekitar piksel uji, sehingga target terang tidak ikut masuk ke
-estimasi latar.
+This implementation uses a Gamma clutter model with a configurable *equivalent
+number of looks* (ENL). The local threshold is built from the mean of a training
+ring around the pixel under test, so bright targets do not leak into the
+background estimate.
 """
 
 import numpy as np
@@ -12,12 +12,12 @@ from scipy.stats import gamma
 
 
 def _box_sum(array: np.ndarray, radius: int) -> np.ndarray:
-    """Menghitung jumlah nilai dalam kotak (2 * radius + 1) persegi.
+    """Compute the sum of values inside a square box of side (2 * radius + 1).
 
-    ``uniform_filter`` mengembalikan rerata; jumlah diperoleh dengan
-    mengalikannya dengan luas kotak. Mode ``constant`` dengan ``cval=0``
-    dipakai agar piksel di luar citra tidak ikut terhitung dan tidak
-    menghasilkan pantulan tepi.
+    ``uniform_filter`` returns the mean; the sum is obtained by multiplying it
+    by the box area. ``constant`` mode with ``cval=0`` is used so that pixels
+    outside the image are not counted and do not cause edge
+    reflections.
     """
     size = 2 * radius + 1
     return ndi.uniform_filter(array, size=size, mode="constant", cval=0.0) * size ** 2
@@ -25,54 +25,54 @@ def _box_sum(array: np.ndarray, radius: int) -> np.ndarray:
 
 def segment_cfar(image: np.ndarray, guard_size: int = 10, window_size: int = 42,
                  pfa: float = 1e-6, enl: float = 3.7) -> np.ndarray:
-    """Mensegmentasi target terang dengan CA-CFAR pada citra 2D.
+    """Segment bright targets with CA-CFAR on a 2D image.
 
     Input:
-        image: citra 2D intensitas linear (bukan dB). NaN dianggap tidak valid.
-        guard_size: **radius** kotak pelindung dalam piksel. Lebar penuh kotak
-            guard adalah ``2 * guard_size + 1``. Default 10 berarti guard
-            21 x 21 piksel, sesuai usulan tahap 1.
-        window_size: **radius** kotak training dalam piksel. Lebar penuh kotak
-            training adalah ``2 * window_size + 1``. Default 42 berarti
-            training 85 x 85 piksel, sesuai usulan tahap 1.
-        pfa: probabilitas false alarm yang ditargetkan (0 < pfa < 1).
-        enl: equivalent number of looks clutter laut. Default 3,7 adalah hasil
-            estimasi tahap 2; nilai ini menentukan bentuk distribusi Gamma.
+        image: 2D image of linear intensity (not dB). NaN is treated as invalid.
+        guard_size: **radius** of the guard box in pixels. The full width of the
+            guard box is ``2 * guard_size + 1``. The default of 10 means a
+            21 x 21 pixel guard, as proposed in stage 1.
+        window_size: **radius** of the training box in pixels. The full width of the
+            training box is ``2 * window_size + 1``. The default of 42 means
+            85 x 85 pixel training, as proposed in stage 1.
+        pfa: target probability of false alarm (0 < pfa < 1).
+        enl: equivalent number of looks of the sea clutter. The default of 3.7 was
+            estimated in stage 2; it sets the shape of the Gamma distribution.
 
     Output:
-        binary: citra biner uint8, 1 = target, 0 = latar/tidak valid.
+        binary: uint8 binary image, 1 = target, 0 = background/invalid.
 
     Formula:
-        Untuk setiap piksel, rerata cincin training dihitung dari selisih
-        jumlah kotak training dan kotak guard::
+        For every pixel, the training ring mean is computed from the difference
+        between the training box sum and the guard box sum::
 
             mean_ring = (sum_window - sum_guard) / (n_window - n_guard)
 
-        Dengan model intensitas Gamma bermean 1 dan shape ``enl``, ambang
-        CFAR untuk target false alarm ``pfa`` adalah::
+        With a Gamma intensity model of mean 1 and shape ``enl``, the CFAR
+        threshold for a target false alarm rate ``pfa`` is::
 
             q = Gamma.ppf(1 - pfa, a=enl, scale=1/enl)
             binary = valid & (image > q * mean_ring)
 
-        Piksel yang bukan bagian dari cincin valid (misalnya di luar citra)
-        tidak pernah dinyatakan sebagai target.
+        Pixels without a valid ring (for example outside the image) are never
+        declared targets.
 
-    Catatan:
-        Parameter ``guard_size`` dan ``window_size`` adalah radius, bukan
-        lebar penuh. Nilai harus memenuhi ``window_size > guard_size >= 0``.
+    Note:
+        ``guard_size`` and ``window_size`` are radii, not full widths.
+        Values must satisfy ``window_size > guard_size >= 0``.
     """
     if not 0.0 < pfa < 1.0:
-        raise ValueError("pfa harus berada di antara 0 dan 1 (eksklusif).")
+        raise ValueError("pfa must be between 0 and 1 (exclusive).")
     if enl <= 0:
-        raise ValueError("enl harus lebih besar dari 0.")
+        raise ValueError("enl must be greater than 0.")
     if guard_size < 0:
-        raise ValueError("guard_size tidak boleh negatif.")
+        raise ValueError("guard_size must not be negative.")
     if window_size <= guard_size:
-        raise ValueError("window_size harus lebih besar dari guard_size.")
+        raise ValueError("window_size must be greater than guard_size.")
 
     image = np.asarray(image, dtype=np.float64)
     if image.ndim != 2:
-        raise ValueError("segment_cfar membutuhkan citra 2D.")
+        raise ValueError("segment_cfar requires a 2D image.")
 
     valid = np.isfinite(image)
     image = np.where(valid, image, 0.0)
