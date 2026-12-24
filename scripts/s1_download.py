@@ -1,22 +1,22 @@
-"""Akuisisi citra Sentinel-1 GRD dari Copernicus Data Space Ecosystem (CDSE).
+"""Sentinel-1 GRD image acquisition from the Copernicus Data Space Ecosystem (CDSE).
 
-Dua langkah:
+Two steps:
 
-1) search   — mencari scene Sentinel-1 IW GRDH yang memotong AOI lewat katalog
-               OData CDSE (tanpa login) lalu menulis data/scene_table.csv.
+1) search   — find Sentinel-1 IW GRDH scenes that intersect the AOI through the CDSE
+               OData catalogue (no login), then write data/scene_table.csv.
 
        python scripts/s1_download.py search --start 2026-07-01 --end 2026-12-31
 
-2) download — mengunduh potongan AOI (GeoTIFF float32, sigma0 linear, VV & VH)
-               untuk setiap tanggal di scene table lewat Sentinel Hub Process API
-               di CDSE. Butuh OAuth client (lihat .env.example).
+2) download — download the AOI crop (float32 GeoTIFF, linear sigma0, VV & VH)
+               for every date in the scene table through the Sentinel Hub Process API
+               on CDSE. Needs an OAuth client (see .env.example).
 
-       python scripts/s1_download.py download            # semua tanggal di tabel
+       python scripts/s1_download.py download            # all dates in the table
        python scripts/s1_download.py download --dates 2026-09-10 2026-09-22
 
-Keluaran: data/raw/S1_YYYYMMDD_VV.tif dan data/raw/S1_YYYYMMDD_VH.tif
-(nilai backscatter sigma0 linear, piksel di luar liputan = NaN), di grid
-UTM 50S (EPSG:32750) dengan piksel 10 m.
+Output: data/raw/S1_YYYYMMDD_VV.tif and data/raw/S1_YYYYMMDD_VH.tif
+(linear sigma0 backscatter values, pixels outside coverage = NaN), on a
+UTM 50S grid (EPSG:32750) with 10 m pixels.
 """
 
 from __future__ import annotations
@@ -63,10 +63,10 @@ function evaluatePixel(s) {
 """
 
 
-# ---------------------------------------------------------------- utilitas
+# ---------------------------------------------------------------- utilities
 def load_aoi() -> dict:
     if not AOI_PATH.exists():
-        sys.exit(f"AOI tidak ditemukan: {AOI_PATH}. Jalankan scripts/make_aoi.py dulu.")
+        sys.exit(f"AOI not found: {AOI_PATH}. Run scripts/make_aoi.py first.")
     return json.loads(AOI_PATH.read_text())["features"][0]
 
 
@@ -76,7 +76,7 @@ def aoi_wkt(feature: dict) -> str:
 
 
 def load_env() -> None:
-    """Membaca .env sederhana (KEY=VALUE) di root repo bila ada."""
+    """Read a simple .env (KEY=VALUE) at the repo root if present."""
     env = ROOT / ".env"
     if env.exists():
         for line in env.read_text().splitlines():
@@ -105,11 +105,11 @@ def cmd_search(args: argparse.Namespace) -> None:
     rows, seen = [], set()
     for p in products:
         name = p["Name"]
-        if name.endswith("_COG.SAFE"):  # duplikat format COG dari produk yang sama
+        if name.endswith("_COG.SAFE"):  # COG-format duplicate of the same product
             continue
         start = datetime.fromisoformat(p["ContentDate"]["Start"].replace("Z", "+00:00"))
         key = start.strftime("%Y%m%d")
-        if key in seen:  # bila AOI terpotong dua frame, cukup satu baris per tanggal
+        if key in seen:  # if two frames cut the AOI, one row per date is enough
             continue
         seen.add(key)
         attrs = {a["Name"]: a.get("Value") for a in p.get("Attributes", [])}
@@ -124,7 +124,7 @@ def cmd_search(args: argparse.Namespace) -> None:
             "band": "VV;VH",
             "pixel_size_m": PIXEL_SIZE_M,
             "crs": "EPSG:32750",
-            "cloud_pct_note": "N/A (SAR menembus awan)",
+            "cloud_pct_note": "N/A (SAR penetrates clouds)",
         })
 
     SCENE_TABLE.parent.mkdir(parents=True, exist_ok=True)
@@ -133,7 +133,7 @@ def cmd_search(args: argparse.Namespace) -> None:
         w.writeheader()
         w.writerows(rows)
 
-    print(f"{len(rows)} scene ditulis ke {SCENE_TABLE.relative_to(ROOT)}")
+    print(f"{len(rows)} scenes written to {SCENE_TABLE.relative_to(ROOT)}")
     for row in rows:
         print(f"  {row['date_utc']} {row['time_utc']}  {row['orbit_direction']:<10} {row['product_id']}")
 
@@ -143,18 +143,18 @@ def get_token() -> str:
     load_env()
     cid, secret = os.environ.get("CDSE_CLIENT_ID"), os.environ.get("CDSE_CLIENT_SECRET")
     if not cid or not secret:
-        sys.exit("CDSE_CLIENT_ID / CDSE_CLIENT_SECRET belum diisi. Salin .env.example ke .env lalu isi.")
+        sys.exit("CDSE_CLIENT_ID / CDSE_CLIENT_SECRET are not set. Copy .env.example to .env and fill it in.")
     r = requests.post(TOKEN_URL, data={
         "grant_type": "client_credentials", "client_id": cid, "client_secret": secret,
     }, timeout=60)
     if r.status_code != 200:
-        sys.exit(f"Gagal mengambil token ({r.status_code}): {r.text[:300]}")
+        sys.exit(f"Failed to get a token ({r.status_code}): {r.text[:300]}")
     return r.json()["access_token"]
 
 
 def read_scene_table() -> list[dict]:
     if not SCENE_TABLE.exists():
-        sys.exit("scene_table.csv belum ada. Jalankan perintah 'search' dulu.")
+        sys.exit("scene_table.csv does not exist yet. Run the 'search' command first.")
     with SCENE_TABLE.open() as f:
         return list(csv.DictReader(f))
 
@@ -163,7 +163,7 @@ def download_one(token: str, feature: dict, date: str, time_utc: str, overwrite:
     tag = date.replace("-", "")
     out_vv, out_vh = RAW_DIR / f"S1_{tag}_VV.tif", RAW_DIR / f"S1_{tag}_VH.tif"
     if out_vv.exists() and out_vh.exists() and not overwrite:
-        print(f"  {date}: sudah ada, dilewati")
+        print(f"  {date}: already exists, skipped")
         return
 
     props = feature["properties"]
@@ -208,7 +208,7 @@ def download_one(token: str, feature: dict, date: str, time_utc: str, overwrite:
         "Authorization": f"Bearer {token}", "Accept": "image/tiff",
     })
     if r.status_code != 200:
-        print(f"  {date}: GAGAL ({r.status_code}) {r.text[:300]}")
+        print(f"  {date}: FAILED ({r.status_code}) {r.text[:300]}")
         return
 
     with rasterio.open(io.BytesIO(r.content)) as src:
@@ -229,7 +229,7 @@ def download_one(token: str, feature: dict, date: str, time_utc: str, overwrite:
             dst.update_tags(polarization=pol, quantity="sigma0_linear",
                             acquisition_utc=f"{date}T{time_utc}",
                             attribution="Contains modified Copernicus Sentinel data 2026")
-    print(f"  {date}: OK  {width}x{height}px, liputan {coverage:.1f}%  -> {out_vv.name}, {out_vh.name}")
+    print(f"  {date}: OK  {width}x{height}px, coverage {coverage:.1f}%  -> {out_vv.name}, {out_vh.name}")
 
 
 def cmd_download(args: argparse.Namespace) -> None:
@@ -239,12 +239,12 @@ def cmd_download(args: argparse.Namespace) -> None:
         scenes = [s for s in scenes if s["date_utc"] in set(args.dates)]
         missing = set(args.dates) - {s["date_utc"] for s in scenes}
         if missing:
-            print(f"Peringatan: tanggal tidak ada di scene table: {sorted(missing)}")
+            print(f"Warning: dates not in the scene table: {sorted(missing)}")
     if not scenes:
-        sys.exit("Tidak ada scene untuk diunduh.")
+        sys.exit("No scenes to download.")
 
     token = get_token()
-    print(f"Mengunduh {len(scenes)} tanggal ke {RAW_DIR.relative_to(ROOT)}/")
+    print(f"Downloading {len(scenes)} dates to {RAW_DIR.relative_to(ROOT)}/")
     for s in scenes:
         download_one(token, feature, s["date_utc"], s["time_utc"], args.overwrite)
 
@@ -253,13 +253,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("search", help="cari scene dan tulis scene_table.csv")
+    s = sub.add_parser("search", help="find scenes and write scene_table.csv")
     s.add_argument("--start", default="2026-07-01")
     s.add_argument("--end", default="2026-12-31")
     s.set_defaults(func=cmd_search)
 
-    d = sub.add_parser("download", help="unduh potongan AOI per tanggal")
-    d.add_argument("--dates", nargs="*", help="YYYY-MM-DD; default semua di scene table")
+    d = sub.add_parser("download", help="download the AOI crop per date")
+    d.add_argument("--dates", nargs="*", help="YYYY-MM-DD; default: all in the scene table")
     d.add_argument("--overwrite", action="store_true")
     d.set_defaults(func=cmd_download)
 

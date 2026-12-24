@@ -1,4 +1,4 @@
-"""Metrik evaluasi deteksi objek terhadap kebenaran dasar."""
+"""Metrics for evaluating object detections against the ground truth."""
 
 from typing import Iterable, Tuple
 
@@ -8,11 +8,11 @@ import numpy as np
 def match_detections(ground_truth_points: Iterable[Tuple[float, float]],
                      detected_points: Iterable[Tuple[float, float]],
                      distance_threshold: float) -> tuple[np.ndarray, np.ndarray]:
-    """Memasangkan titik dengan kriteria jarak Euclidean terdekat.
+    """Pair points by nearest Euclidean distance.
 
-    Setiap kebenaran dasar hanya boleh cocok satu deteksi dan sebaliknya.
-    Titik yang berjarak melebihi distance_threshold dianggap salah deteksi
-    atau negatif palsu. Merupakan aturan pencocokan sederhana untuk notebook.
+    Each ground truth point may match only one detection and vice versa.
+    Points farther apart than distance_threshold count as false detections
+    or false negatives. This is a simple matching rule for the notebooks.
     """
     truth = np.asarray(list(ground_truth_points), dtype=float).reshape(-1, 2)
     detections = np.asarray(list(detected_points), dtype=float).reshape(-1, 2)
@@ -44,10 +44,10 @@ def confusion_matrix(
     detection_match: np.ndarray,
     truth_match: np.ndarray,
 ) -> np.ndarray:
-    """Mengembalikan matriks kebingungan 2x2 untuk hasil pencocokan deteksi.
+    """Return the 2x2 confusion matrix of a detection matching result.
 
-    Urutan baris/kolom adalah [[TN, FP], [FN, TP]], tanpa piksel latar yang
-    tidak teruji. Elemen TN mengikuti representasi acuan evaluasi objek.
+    The row/column order is [[TN, FP], [FN, TP]], without untested background
+    pixels. The TN element follows the reference representation for object evaluation.
     """
     tp = int(np.count_nonzero(detection_match >= 0))
     fp = int(np.count_nonzero(detection_match < 0))
@@ -57,28 +57,28 @@ def confusion_matrix(
 
 
 def precision(tp: int, fp: int) -> float:
-    """Menghitung precision = TP / (TP + FP)."""
+    """Compute precision = TP / (TP + FP)."""
     return tp / (tp + fp) if tp + fp else 0.0
 
 
 def recall(tp: int, fn: int) -> float:
-    """Menghitung recall = TP / (TP + FN)."""
+    """Compute recall = TP / (TP + FN)."""
     return tp / (tp + fn) if tp + fn else 0.0
 
 
 def f1_score(tp: int, fp: int, fn: int) -> float:
-    """Menghitung F1 sebagai harmonik precision dan recall."""
+    """Compute F1 as the harmonic mean of precision and recall."""
     p = precision(tp, fp)
     r = recall(tp, fn)
     return 2 * p * r / (p + r) if p + r else 0.0
 
 
 def iou(tp: int, fp: int, fn: int) -> float:
-    """Menghitung Intersection over Union untuk deteksi objek."""
+    """Compute Intersection over Union for object detection."""
     return tp / (tp + fp + fn) if tp + fp + fn else 0.0
 
 
 def overall_accuracy(tp: int, tn: int, fp: int, fn: int) -> float:
-    """Menghitung akurasi keseluruhan (TP + TN) / jumlah semua kasus."""
+    """Compute overall accuracy (TP + TN) / total number of cases."""
     total = tp + tn + fp + fn
     return (tp + tn) / total if total else 0.0

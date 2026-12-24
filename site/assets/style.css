@@ -1,8 +1,8 @@
 /* ===================================================================
    Ship-Traffic · Masalembo — dark & gold
-   Palet dan tipografi mengikuti deck presentasi kelompok:
-   latar #2d2d2d di seluruh halaman · emas #fed001
-   Bebas Neue (display, uppercase) + Poppins (teks)
+   Palette and typography follow the group's presentation deck:
+   #2d2d2d background on the whole page · gold #fed001
+   Bebas Neue (display, uppercase) + Poppins (text)
    =================================================================== */
 
 @font-face{
@@ -124,21 +124,18 @@ code{font-family:var(--mono);font-size:.86em;background:#1e1e1e;color:var(--gold
 /* ---------- hero ---------- */
 .hero{
   position:relative;min-height:100svh;display:flex;flex-direction:column;
-  justify-content:center;padding:120px 0 0;overflow:hidden;
+  justify-content:center;padding:86px 0 0;overflow:hidden;
   background:
     radial-gradient(120% 90% at 78% 8%,rgba(254,208,1,.07),transparent 58%),
     var(--bg);
 }
-.hero-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero-lines line{stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke;opacity:.85}
-.hero-in{position:relative;z-index:1;padding-block:40px}
-.kicker{
-  font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);
-  margin-bottom:26px;
+.hero-in{
+  position:relative;z-index:1;padding-block:28px;
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;
 }
 .hero h1{
-  font-family:var(--display);font-weight:400;font-size:clamp(54px,9.4vw,120px);
-  line-height:.9;letter-spacing:.5px;text-transform:uppercase;
+  font-family:var(--display);font-weight:400;font-size:clamp(48px,6.6vw,86px);
+  line-height:.94;letter-spacing:.5px;text-transform:uppercase;
 }
 .hero h1 span{display:block;color:var(--gold)}
 .hero-lead{
@@ -156,23 +153,39 @@ code{font-family:var(--mono);font-size:.86em;background:#1e1e1e;color:var(--gold
 .btn-gold:hover{background:#fff;border-color:#fff;transform:translateY(-2px)}
 .btn-ghost{color:var(--gold)}
 .btn-ghost:hover{background:rgba(254,208,1,.1);transform:translateY(-2px)}
-.hero-topics{
-  list-style:none;display:flex;flex-wrap:wrap;gap:8px 30px;
-  margin-top:52px;font-size:13px;font-weight:200;font-style:italic;color:var(--muted);
+/* radar picture with the three detection steps */
+.radar{width:100%;max-width:max(300px,min(520px,calc(100svh - 318px)));justify-self:end}
+.radar-view{position:relative;aspect-ratio:1;border:1px solid var(--line);background:#111;overflow:hidden}
+.radar-view img{width:100%;height:100%;object-fit:cover}
+.radar-view svg{position:absolute;inset:0;width:100%;height:100%}
+.radar-view rect{
+  fill:none;stroke:#fff;stroke-width:1.25;vector-effect:non-scaling-stroke;
+  opacity:0;transition:opacity .6s var(--ease),stroke .6s var(--ease);
 }
-.hero-topics li{position:relative;padding-left:20px}
-.hero-topics li::before{
-  content:"";position:absolute;left:0;top:.72em;
-  width:6px;height:6px;border-radius:50%;background:var(--gold);
+.radar[data-stage="1"] rect{opacity:.85}
+.radar[data-stage="2"] rect.ship{opacity:1;stroke:var(--gold);stroke-width:2}
+.radar-scale{
+  position:absolute;right:12px;bottom:10px;width:25%;text-align:center;   /* the picture is 20 km wide */
+  font-size:11px;line-height:1.5;color:#fff;border-bottom:2px solid #fff;
 }
+.radar-steps{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-top:0}
+.radar-steps button{
+  background:var(--sunken);border:0;border-left:1px solid var(--line);cursor:pointer;
+  color:var(--muted);font:inherit;font-size:12px;line-height:1.35;text-align:left;
+  padding:10px 12px 11px;box-shadow:inset 0 2px 0 transparent;transition:color .25s,box-shadow .25s;
+}
+.radar-steps button:first-child{border-left:0}
+.radar-steps b{display:block;font-family:var(--display);font-weight:400;font-size:28px;line-height:1.05}
+.radar-steps button:hover{color:var(--text)}
+.radar-steps button[aria-pressed="true"]{color:var(--text);box-shadow:inset 0 2px 0 var(--gold)}
+.radar-steps button[aria-pressed="true"] b{color:var(--gold)}
+.radar-steps button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;position:relative}
+.radar figcaption{margin-top:12px;font-size:13px;line-height:1.6;color:#cfcfcf;min-height:3.2em}
 .hero-foot{
   position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;
   gap:20px;padding-block:22px;border-top:1px solid var(--line-soft);
   font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
 }
-.scroll-cue{display:inline-flex;align-items:center;gap:10px;color:var(--gold)}
-.scroll-cue::after{content:"";width:34px;height:1px;background:var(--gold);animation:cuemove 2.4s infinite}
-@keyframes cuemove{0%,100%{transform:scaleX(.6);opacity:.5;transform-origin:left}50%{transform:scaleX(1);opacity:1;transform-origin:left}}
 
 /* ---------- section shell ---------- */
 .sec{position:relative;padding:clamp(72px,9vw,132px) 0;background:var(--backdrop)}
@@ -274,7 +287,7 @@ h3.sub{
 .tl-dot{
   width:5px;height:5px;border-radius:50%;background:var(--gold);margin-top:6px;
 }
-.tl-item.uji .tl-dot{background:#777}
+.tl-item.test .tl-dot{background:#777}
 .tl-item.calm .tl-dot{background:#fff}
 .tl-legend{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;font-size:11px;color:var(--muted);letter-spacing:.04em}
 .tl-legend span{display:inline-flex;align-items:center;gap:7px}
@@ -508,6 +521,8 @@ h3.sub{
 
 /* ---------- responsive ---------- */
 @media (max-width:1000px){
+  .hero-in{grid-template-columns:1fr}
+  .radar{max-width:560px;justify-self:start}
   .stats{grid-template-columns:1fr 1fr}
   .cards{grid-template-columns:1fr}
   .docs{grid-template-columns:1fr 1fr}
@@ -531,6 +546,7 @@ h3.sub{
   .nav-links a{padding:14px 0;border-bottom:1px solid var(--line-soft);width:100%}
   .nav-toggle{display:block}
   .nav-badge{display:none}
+  .nav-side{margin-left:auto}
   .stats{grid-template-columns:1fr}
   .docs{grid-template-columns:1fr}
   .exp-tabs{grid-template-columns:1fr 1fr}
@@ -539,7 +555,6 @@ h3.sub{
   .tl-detail{padding:18px}
   .tl-kpis{gap:18px}
   .metric{grid-template-columns:64px 1fr 52px;gap:10px}
-  .hero-topics{flex-direction:column;gap:6px}
   .hero-foot{flex-direction:column;align-items:flex-start;gap:10px}
   .exp-counts{grid-template-columns:1fr 1fr}
 }
@@ -556,27 +571,20 @@ h3.sub{
 }
 
 /* ===================================================================
-   MOTION — mengarahkan pandangan ke angka dan tahap yang penting.
-   Semua animasi memakai transform/opacity, kecuali lebar bar data.
+   MOTION: draws the eye to the numbers and stages that matter.
+   All animation uses transform/opacity, except the width of data bars.
    =================================================================== */
 
-/* --- hero: garis emas tergambar, teks masuk berurutan --- */
-@keyframes heroLine{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
-.hero-lines line{
-  stroke-dasharray:1600;stroke-dashoffset:1600;
-  animation:heroLine 1.9s var(--ease) forwards;
-}
-.hero-lines line:last-child{animation-delay:.16s}
+/* --- hero: text and radar picture enter in sequence --- */
 
 @keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.hero .kicker{animation:rise .8s var(--ease) .3s both}
 .hero h1{animation:rise .95s var(--ease) .42s both}
 .hero-lead{animation:rise .95s var(--ease) .58s both}
 .hero-cta{animation:rise .95s var(--ease) .7s both}
-.hero-topics{animation:rise .95s var(--ease) .82s both}
+.radar{animation:rise .95s var(--ease) .5s both}
 .hero-foot{animation:rise 1s var(--ease) 1s both}
 
-/* kata kunci emas: kilau pelan yang menarik mata tanpa berkedip */
+/* gold keyword: a slow sheen that catches the eye without blinking */
 @keyframes shimmer{0%{background-position:0% 50%}55%{background-position:100% 50%}100%{background-position:0% 50%}}
 .hero h1 span{
   background:linear-gradient(100deg,var(--gold) 12%,#fff8d2 44%,var(--gold) 74%);
@@ -586,17 +594,17 @@ h3.sub{
   animation:shimmer 7s ease-in-out 1.7s infinite;
 }
 
-/* --- reveal dengan jeda bertingkat --- */
+/* --- reveal with staggered delays --- */
 .reveal{transition-delay:var(--d,0s)}
 
-/* garis eyebrow tumbuh dari kiri saat bagian masuk */
+/* the eyebrow line grows from the left when a section enters */
 .eyebrow::after{
   transform:scaleX(0);transform-origin:left;
   transition:transform .85s var(--ease) .12s;
 }
 .reveal.in .eyebrow::after{transform:scaleX(1)}
 
-/* --- angka ringkasan: garis emas tumbuh + denyut sekali --- */
+/* --- summary numbers: gold line grows + a short pulse --- */
 .stat{position:relative;overflow:hidden}
 .stat::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
@@ -612,7 +620,7 @@ h3.sub{
 }
 .stats.in .stat:nth-child(3){animation:focusPulse 2.8s var(--ease) 1.1s 2}
 
-/* --- kartu: garis emas menyapu saat hover --- */
+/* --- cards: gold line sweeps on hover --- */
 .card{position:relative;overflow:hidden}
 .card::after{
   content:"";position:absolute;left:0;top:0;height:2px;width:100%;
@@ -621,7 +629,7 @@ h3.sub{
 }
 .card:hover::after{transform:scaleX(1)}
 
-/* --- tab metrik: indikator emas bergerak --- */
+/* --- metric tabs: moving gold indicator --- */
 .exp-tab::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
   background:var(--gold);transform:scaleX(0);transform-origin:left;
@@ -629,16 +637,16 @@ h3.sub{
 }
 .exp-tab.on::after{transform:scaleX(1)}
 
-/* angka metrik: sedikit naik saat nilainya berubah */
+/* metric numbers: rise slightly when the value changes */
 @keyframes bump{from{transform:translateY(6px);opacity:.35}to{transform:none;opacity:1}}
 .metric-v{animation:bump .35s var(--ease)}
 
-/* --- timeline: batang tumbuh berurutan --- */
+/* --- timeline: bars grow in sequence --- */
 .tl-bar{align-self:flex-end}
 .tl-item.on .tl-num{transform:translateY(-2px)}
 .tl-num{transition:opacity .25s,color .25s,transform .25s}
 
-/* --- judul hasil: garis bawah pada angka kunci --- */
+/* --- results heading: underline on the key number --- */
 h2 .hl{color:var(--gold);position:relative;white-space:nowrap}
 h2 .hl::after{
   content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;
@@ -647,7 +655,7 @@ h2 .hl::after{
 }
 .reveal.in h2 .hl::after{transform:scaleX(1)}
 
-/* --- chip hasil di navigasi --- */
+/* --- score chip in the navigation --- */
 .nav-score{
   font-family:var(--display);font-size:15px;line-height:1;letter-spacing:.14em;
   color:var(--gold);border:1px solid var(--gold);padding:6px 10px 5px;
@@ -656,12 +664,12 @@ h2 .hl::after{
 }
 .nav-score.show{opacity:1;transform:none}
 
-/* --- lightbox: gambar masuk dengan skala halus --- */
+/* --- lightbox: image scales in gently --- */
 @keyframes lbIn{from{opacity:0;transform:scale(.955)}to{opacity:1;transform:none}}
 .lightbox.open img{animation:lbIn .4s var(--ease)}
 .lightbox img{transition:transform .3s var(--ease)}
 
-/* --- gambar: zoom halus di dalam bingkai --- */
+/* --- images: gentle zoom inside the frame --- */
 .fig-panel{overflow:hidden}
 .fig-panel img{transition:transform .65s var(--ease)}
 .fig-panel:hover img{transform:scale(1.015)}
@@ -671,7 +679,7 @@ h2 .hl::after{
 }
 
 @media print{
-  .nav,.lightbox,.hero-lines{display:none}
+  .nav,.lightbox{display:none}
   body{background:#fff;color:#111}
   .sec,.sec-alt,.hero{background:#fff;color:#111}
 }

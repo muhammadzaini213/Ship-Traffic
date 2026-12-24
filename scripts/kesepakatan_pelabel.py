@@ -1,23 +1,24 @@
-"""Kesepakatan antar-pelabel: bandingkan label independen pelabel kedua dengan kebenaran dasar utama.
+"""Labeller agreement: compare the independent labels of a second labeller with the main ground truth.
 
-Contoh:
+Example:
     python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv
     python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv ground_truth/ground_truth_terra.csv
 
-Setiap berkas pelabel kedua harus dibuat dengan alat labeling pada citra AOI kelompok, memakai berkas terpisah
-(--csv/--progress) supaya pelabelan buta. Titik dicocokkan ke titik kebenaran dasar pada tanggal yang sama dalam
-C.MATCH_TOL_PX piksel; titik di zona tepi C.EDGE_MASK_PX diabaikan seperti pada evaluasi, kecuali\nbila pasangannya di luar zona tepi.
+Each second labeller file must be made with the labelling tool on the group's AOI images, using separate files
+(--csv/--progress) so the labelling is blind. Points are matched to ground truth points on the same date within
+C.MATCH_TOL_PX pixels; points in the C.EDGE_MASK_PX edge zone are ignored as in the evaluation, unless
+their match lies outside the edge zone.
 
-Titik bukan_kapal tiap pelabel adalah sampel laut acak yang tidak saling berimpit, sehingga Cohen's kappa tidak
-dapat dihitung. Ukuran yang dipakai: kesepakatan positif (positive specific agreement) pada kelas kapal,
+Each labeller's bukan_kapal points are random sea samples that do not coincide, so Cohen's kappa cannot
+be computed. The measure used is positive specific agreement on the kapal (ship) class,
 PSA = 2 x kapal_sama / (kapal_utama + kapal_pelabel_kedua).
 
-Cek AOI: kapal yang ditandai pelabel kedua harus tampak terang pada citra kelompok. Bila sebagian besar titik
-kapalnya tidak terang (kontras puncak < 10 dB terhadap median tanggal), berkas itu kemungkinan dibuat pada AOI lain.
+AOI check: ships marked by the second labeller must look bright in the group's images. If most of their ship
+points are not bright (peak contrast < 10 dB against the date median), the file was probably made on another AOI.
 
-Keluaran:
-    results/tables/03_kesepakatan_pelabel.csv   ringkasan per pelabel kedua
-    results/tables/03_beda_pelabel.csv          setiap kapal yang tidak disepakati
+Output:
+    results/tables/03_kesepakatan_pelabel.csv   summary per second labeller
+    results/tables/03_beda_pelabel.csv          every ship without agreement
 """
 
 import argparse
@@ -33,8 +34,8 @@ sys.path.insert(0, str(REPO_DIR))
 from src import config as C  # noqa: E402
 from src.io_utils import read_geotiff  # noqa: E402
 
-UKURAN = 2000          # piksel per sisi citra AOI 20 x 20 km
-AMBANG_TERANG_DB = 10  # kontras puncak minimum agar titik kapal dianggap jatuh pada objek terang
+UKURAN = 2000          # pixels per side of the 20 x 20 km AOI image
+AMBANG_TERANG_DB = 10  # minimum peak contrast for a ship point to count as falling on a bright object
 
 
 def di_tepi(df):
@@ -43,7 +44,7 @@ def di_tepi(df):
 
 
 def kontras_puncak(df):
-    """Kontras puncak VV (dB) dalam jendela 11 x 11 px di setiap titik, relatif terhadap median tanggalnya."""
+    """VV peak contrast (dB) in an 11 x 11 px window at each point, relative to the median of its date."""
     cache, out = {}, []
     for _, r in df.iterrows():
         d = r.date.replace("-", "")
@@ -57,7 +58,7 @@ def kontras_puncak(df):
 
 
 def cocokkan(a, b):
-    """Pasangkan setiap titik a ke titik b terdekat pada tanggal yang sama (<= MATCH_TOL_PX), satu-satu."""
+    """Pair every point in a with the nearest point in b on the same date (<= MATCH_TOL_PX), one-to-one."""
     pasangan, dipakai = {}, set()
     kandidat = []
     for ia, ra in a.iterrows():
@@ -73,9 +74,9 @@ def cocokkan(a, b):
 
 
 def bandingkan(gt, lain, nama):
-    # Cocokkan dulu pada semua titik, baru buang zona tepi: kapal di garis batas (mis. kolom 39 vs 40)
-    # tetap berpasangan dan tidak terhitung sebagai beda hanya karena satu klik jatuh di zona tepi.
-    pas = cocokkan(gt, lain)                       # indeks gt -> indeks pelabel kedua
+    # Match on all points first, then drop the edge zone: ships on the boundary (e.g. column 39 vs 40)
+    # stay paired and are not counted as a difference just because one click fell in the edge zone.
+    pas = cocokkan(gt, lain)                       # gt index -> second labeller index
     gt_tepi, lain_tepi = di_tepi(gt), di_tepi(lain)
     pas = {ig: il for ig, il in pas.items() if not (gt_tepi[ig] and lain_tepi[il])}
     pasangan_lain = set(pas.values())
@@ -122,7 +123,7 @@ def bandingkan(gt, lain, nama):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("berkas", nargs="+", help="CSV pelabel kedua (format sama dengan ground_truth.csv)")
+    ap.add_argument("berkas", nargs="+", help="second labeller CSV (same format as ground_truth.csv)")
     args = ap.parse_args()
 
     gt = pd.read_csv(REPO_DIR / C.GROUND_TRUTH_PATH)
@@ -134,15 +135,15 @@ def main():
         semua.append(ringkas)
         beda_semua.append(beda)
         if not ringkas["aoi_cocok"]:
-            print(f"PERINGATAN {nama}: hanya {ringkas['frac_kapal_kedua_terang']:.0%} titik kapal jatuh pada objek "
-                  "terang; berkas kemungkinan dibuat pada AOI lain dan tidak layak dibandingkan.")
+            print(f"WARNING {nama}: only {ringkas['frac_kapal_kedua_terang']:.0%} of ship points fall on bright "
+                  "objects; the file was probably made on another AOI and should not be compared.")
 
     out = REPO_DIR / C.RESULTS_DIR / "tables"
     ringkas = pd.DataFrame(semua)
     ringkas.to_csv(out / "03_kesepakatan_pelabel.csv", index=False)
     pd.concat(beda_semua, ignore_index=True).to_csv(out / "03_beda_pelabel.csv", index=False)
     print(ringkas.T.to_string(header=False))
-    print(f"\ntersimpan: {out / '03_kesepakatan_pelabel.csv'} dan 03_beda_pelabel.csv")
+    print(f"\nsaved: {out / '03_kesepakatan_pelabel.csv'} and 03_beda_pelabel.csv")
 
 
 if __name__ == "__main__":

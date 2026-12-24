@@ -1,11 +1,11 @@
-"""Validasi cepat CFAR dan Otsu pada satu tanggal citra.
+"""Quick validation of CFAR and Otsu on one image date.
 
-Contoh:
+Example:
     python scripts/validasi_segmentasi.py --date 20260829 --pfa 1e-6
 
-Keluaran:
-    results/tables/03_komponen_cfar_<tanggal>.csv
-    results/figures/03_validasi_segmentasi_<tanggal>.png
+Output:
+    results/tables/03_komponen_cfar_<date>.csv
+    results/figures/03_validasi_segmentasi_<date>.png
 """
 
 import argparse
@@ -30,7 +30,7 @@ from src.preprocess import linear_to_db  # noqa: E402
 
 
 def komponen(binary: np.ndarray, db: np.ndarray, min_px: int) -> pd.DataFrame:
-    """Mengembalikan tabel komponen biner yang lolos ukuran minimum."""
+    """Return a table of binary components that pass the minimum size."""
     labels, n = ndi.label(binary, structure=np.ones((3, 3), dtype=bool))
     rows = []
     for label_id in range(1, n + 1):
@@ -53,7 +53,7 @@ def komponen(binary: np.ndarray, db: np.ndarray, min_px: int) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", default="20260829", help="tanggal YYYYMMDD")
+    parser.add_argument("--date", default="20260829", help="YYYYMMDD date")
     parser.add_argument("--pfa", type=float, default=C.CFAR_PFA)
     parser.add_argument("--guard", type=int, default=C.CFAR_GUARD_SIZE_PX)
     parser.add_argument("--window", type=int, default=C.CFAR_WINDOW_SIZE_PX)
@@ -77,16 +77,16 @@ def main() -> None:
     tabel.to_csv(out_table, index=False)
 
     valid = np.isfinite(image)
-    print(f"Citra       : {path.name} {image.shape}")
-    print(f"CFAR        : guard radius {args.guard} px (lebar {2*args.guard+1}), "
-          f"window radius {args.window} px (lebar {2*args.window+1}), "
+    print(f"Image       : {path.name} {image.shape}")
+    print(f"CFAR        : guard radius {args.guard} px (width {2*args.guard+1}), "
+          f"window radius {args.window} px (width {2*args.window+1}), "
           f"pfa {args.pfa:g}, enl {args.enl:g}")
-    print(f"CFAR piksel : {int(cfar.sum())} ({cfar.mean()*100:.4f}% seluruh citra)")
-    print(f"CFAR objek  : {len(tabel)} komponen >= {args.min_px} px")
-    print(f"Otsu ambang : {otsu_t:.3f} dB; lolos {otsu.sum()/valid.sum()*100:.2f}% piksel valid")
+    print(f"CFAR pixels : {int(cfar.sum())} ({cfar.mean()*100:.4f}% of the image)")
+    print(f"CFAR objects: {len(tabel)} components >= {args.min_px} px")
+    print(f"Otsu thresh.: {otsu_t:.3f} dB; passes {otsu.sum()/valid.sum()*100:.2f}% of valid pixels")
     if len(tabel):
         print(tabel.head(15).to_string(index=False))
-    print(f"Tabel       : {out_table.relative_to(REPO_DIR)}")
+    print(f"Table       : {out_table.relative_to(REPO_DIR)}")
 
     vmin, vmax = -28, -2
     fig, axes = plt.subplots(2, 2, figsize=(13, 11), constrained_layout=True)
@@ -96,21 +96,21 @@ def main() -> None:
     if len(tabel):
         axes[0, 1].scatter(tabel["col"], tabel["row"], s=60, facecolors="none",
                            edgecolors="red", linewidths=1.2)
-    axes[0, 1].set_title(f"CFAR pfa={args.pfa:g}: {len(tabel)} objek >= {args.min_px} px")
+    axes[0, 1].set_title(f"CFAR pfa={args.pfa:g}: {len(tabel)} objects >= {args.min_px} px")
 
     axes[1, 0].imshow(cfar, cmap="gray", vmin=0, vmax=1)
-    axes[1, 0].set_title(f"Biner CFAR ({int(cfar.sum())} px)")
+    axes[1, 0].set_title(f"CFAR binary ({int(cfar.sum())} px)")
     axes[1, 1].imshow(otsu, cmap="gray", vmin=0, vmax=1)
-    axes[1, 1].set_title(f"Biner Otsu, ambang {otsu_t:.2f} dB ({otsu.sum()/valid.sum()*100:.1f}%)")
+    axes[1, 1].set_title(f"Otsu binary, threshold {otsu_t:.2f} dB ({otsu.sum()/valid.sum()*100:.1f}%)")
 
     for ax in axes.flat:
         ax.set_xticks([])
         ax.set_yticks([])
-    fig.suptitle("Validasi segmentasi — citra asli (bukan Lee)")
+    fig.suptitle("Segmentation validation — original image (not Lee)")
     out_fig = REPO_DIR / C.RESULTS_DIR / "figures" / f"03_validasi_segmentasi_{args.date}.png"
     out_fig.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_fig, dpi=150)
-    print(f"Gambar      : {out_fig.relative_to(REPO_DIR)}")
+    print(f"Figure      : {out_fig.relative_to(REPO_DIR)}")
 
 
 if __name__ == "__main__":

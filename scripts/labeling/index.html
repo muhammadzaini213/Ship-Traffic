@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Labeling Kapal Sentinel-1</title>
+<title>Sentinel-1 Ship Labelling</title>
 <style>
   :root { --bg:#14161a; --panel:#1d2026; --line:#2e333b; --text:#e6e8eb; --muted:#9aa1ab;
           --kapal:#ff4d4d; --bukan:#33c3ff; --ragu:#ffd23f; --ok:#5ad17a; }
@@ -33,60 +33,60 @@
 </head>
 <body>
 <div id="view">
-  <figure><canvas id="c"></canvas><figcaption>VV (acuan utama)</figcaption></figure>
+  <figure><canvas id="c"></canvas><figcaption>VV (main reference)</figcaption></figure>
   <figure id="fig2"><canvas id="c2"></canvas><figcaption id="cap2"></figcaption></figure>
 </div>
 <div id="side">
-  <h1>Labeling Kapal Sentinel-1 VV</h1>
+  <h1>Sentinel-1 VV Ship Labelling</h1>
   <div class="muted" id="who"></div>
 
   <div class="sec">
-    <h2>Tanggal &amp; petak</h2>
+    <h2>Date &amp; tile</h2>
     <div class="row"><select id="date"></select><span id="tileinfo" class="muted"></span></div>
     <div id="grid"></div>
     <div class="row" style="margin-top:8px">
-      <button id="prev">← Sebelumnya</button><button id="next">Berikutnya →</button>
+      <button id="prev">← Previous</button><button id="next">Next →</button>
     </div>
     <div class="muted" id="scaninfo"></div>
   </div>
 
   <div class="sec">
-    <h2>Label (klik citra)</h2>
+    <h2>Label (click the image)</h2>
     <div class="modes">
-      <button data-l="kapal" style="color:var(--kapal)">1 kapal</button>
-      <button data-l="bukan_kapal" style="color:var(--bukan)">2 bukan</button>
-      <button data-l="ragu" style="color:var(--ragu)">3 ragu</button>
+      <button data-l="kapal" style="color:var(--kapal)">1 ship</button>
+      <button data-l="bukan_kapal" style="color:var(--bukan)">2 not a ship</button>
+      <button data-l="ragu" style="color:var(--ragu)">3 uncertain</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <button id="rand">+10 titik laut acak</button><button id="undo">Undo (Z)</button>
+      <button id="rand">+10 random sea points</button><button id="undo">Undo (Z)</button>
     </div>
-    <div class="row" id="reviewrow" style="display:none"><button id="agree">Setujui semua titik petak ini (A)</button></div>
+    <div class="row" id="reviewrow" style="display:none"><button id="agree">Approve all points in this tile (A)</button></div>
   </div>
 
   <div class="sec">
-    <h2>Tampilan</h2>
-    <div class="row"><span>Kecerahan</span><input type="range" id="bri" min="50" max="250" value="100"></div>
-    <div class="row"><span>Kontras</span><input type="range" id="con" min="50" max="300" value="100"></div>
-    <div class="row"><span>Panel kedua</span><select id="ref"><option value="">mati</option><option value="vv_warna" selected>VV berwarna</option><option value="vh">VH</option><option value="komposit">komposit VV/VH</option></select></div>
-    <div class="row"><span>Zoom</span><select id="zoom"><option value="fit" selected>pas layar</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <h2>Display</h2>
+    <div class="row"><span>Brightness</span><input type="range" id="bri" min="50" max="250" value="100"></div>
+    <div class="row"><span>Contrast</span><input type="range" id="con" min="50" max="300" value="100"></div>
+    <div class="row"><span>Second panel</span><select id="ref"><option value="">off</option><option value="vv_warna" selected>coloured VV</option><option value="vh">VH</option><option value="komposit">VV/VH composite</option></select></div>
+    <div class="row"><span>Zoom</span><select id="zoom"><option value="fit" selected>fit screen</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
   </div>
 
   <div class="sec">
-    <h2>Jumlah titik</h2>
+    <h2>Point counts</h2>
     <table id="counts"></table>
     <div id="status" class="muted" style="margin-top:6px"></div>
   </div>
 
   <div class="sec">
-    <h2>Petunjuk</h2>
+    <h2>Instructions</h2>
     <ul class="muted">
-      <li>Pindai petak demi petak; petak ditandai selesai saat Anda menekan <kbd>N</kbd>/<kbd>→</kbd>.</li>
-      <li>Klik = titik baru dengan label aktif. Titik kapal/ragu otomatis digeser ke piksel paling terang dalam radius 3 px.</li>
-      <li>Klik titik yang ada = ganti ke label aktif. <kbd>Shift</kbd>+klik atau klik kanan = hapus.</li>
-      <li>Mode pemeriksa: klik titik = ganti label berputar; <kbd>A</kbd> = setujui semua titik di petak.</li>
-      <li>Panel kedua = data mentah yang sama dengan cara lain (VV berwarna, VH, atau komposit R=VV G=VH B=VV−VH), bukan hasil detektor. Klik bisa di panel mana pun; tanda + menunjukkan posisi kursor di kedua panel.</li>
-      <li>Garis putus kuning = batas petak; area gelap bergaris = tepi AOI yang tidak dianalisis.</li>
-      <li>Titik laut acak tetap diperiksa mata: hapus bila ternyata mengenai objek.</li>
+      <li>Scan tile by tile; a tile is marked done when you press <kbd>N</kbd>/<kbd>→</kbd>.</li>
+      <li>Click = new point with the active label. Ship/uncertain points snap to the brightest pixel within 3 px.</li>
+      <li>Click an existing point = change it to the active label. <kbd>Shift</kbd>+click or right-click = delete.</li>
+      <li>Review mode: click a point = cycle its label; <kbd>A</kbd> = approve all points in the tile.</li>
+      <li>Second panel = the same raw data shown another way (coloured VV, VH, or an R=VV G=VH B=VV−VH composite), not detector output. You can click in either panel; the + shows the cursor position in both.</li>
+      <li>Dashed yellow line = tile boundary; darkened area = AOI edge that is not analysed.</li>
+      <li>Still check random sea points by eye: delete any that land on an object.</li>
     </ul>
   </div>
 </div>
@@ -95,7 +95,7 @@
 const S = { cfg:null, points:[], progress:{}, date:null, tile:0, mode:"kapal", undo:[], img:{}, pix:{}, ref:{}, cursor:null, saveT:null };
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const cv2 = document.getElementById("c2"), ctx2 = cv2.getContext("2d");
-const REF_NAMA = { vv_warna:"VV berwarna (data sama)", vh:"VH", komposit:"komposit: R=VV, G=VH, B=VV−VH" };
+const REF_NAMA = { vv_warna:"coloured VV (same data)", vh:"VH", komposit:"composite: R=VV, G=VH, B=VV−VH" };
 const $ = id => document.getElementById(id);
 const COLORS = { kapal:"#ff4d4d", bukan_kapal:"#33c3ff", ragu:"#ffd23f" };
 
@@ -144,16 +144,16 @@ function paint(c, g, im, filt) {
   if (filt) g.filter = `brightness(${$("bri").value / 100}) contrast(${$("con").value / 100})`;
   if (im) g.drawImage(im, v.c, v.r, v.w, v.h, 0, 0, v.w * z, v.h * z);
   g.filter = "none";
-  // tepi AOI (tidak dianalisis)
+  // AOI edge (not analysed)
   const e = S.cfg.edge, H = S.cfg.height, W = S.cfg.width;
   g.fillStyle = "rgba(0,0,0,0.45)";
   const sx = c => (c - v.c) * z, sy = r => (r - v.r) * z;
   [[0, 0, H, e], [0, W - e, H, e], [0, 0, e, W], [H - e, 0, e, W]].forEach(([r, c, h, w]) => g.fillRect(sx(c), sy(r), w * z, h * z));
-  // batas petak
+  // tile boundary
   g.setLineDash([6, 4]); g.strokeStyle = "rgba(255,210,63,0.8)"; g.lineWidth = 1;
   g.strokeRect(sx(v.c0) + .5, sy(v.r0) + .5, Math.min(S.cfg.tile, W - v.c0) * z, Math.min(S.cfg.tile, H - v.r0) * z);
   g.setLineDash([]);
-  // titik
+  // points
   for (const p of S.points) {
     if (p.date !== dateLabel() || p.row < v.r || p.row >= v.r + v.h || p.col < v.c || p.col >= v.c + v.w) continue;
     const x = sx(p.col + .5), y = sy(p.row + .5), rr = 7 + z * 2;
@@ -166,7 +166,7 @@ function paint(c, g, im, filt) {
     if (p.label_awal) { g.strokeStyle = "#ff5cf0"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, rr + 4, 0, 2 * Math.PI); g.stroke(); }
     if (p.second_labeler) { g.fillStyle = "#fff"; g.beginPath(); g.arc(x + rr, y - rr, 2.5, 0, 2 * Math.PI); g.fill(); }
   }
-  // kursor bersama (posisi mouse di panel mana pun)
+  // shared cursor (mouse position in either panel)
   if (S.cursor) {
     const x = sx(S.cursor[1] + .5), y = sy(S.cursor[0] + .5), L = 6 + z * 2;
     g.strokeStyle = "rgba(0,255,255,0.9)"; g.lineWidth = 1;
@@ -186,7 +186,7 @@ function draw() {
 const dateLabel = () => `${S.date.slice(0,4)}-${S.date.slice(4,6)}-${S.date.slice(6)}`;
 
 function renderSide() {
-  $("tileinfo").textContent = `petak ${S.tile + 1}/${ncols() * nrows()}`;
+  $("tileinfo").textContent = `tile ${S.tile + 1}/${ncols() * nrows()}`;
   const g = $("grid"); g.style.gridTemplateColumns = `repeat(${ncols()}, 1fr)`; g.innerHTML = "";
   const done = new Set(scanned());
   for (let t = 0; t < ncols() * nrows(); t++) {
@@ -195,26 +195,26 @@ function renderSide() {
     if (t === S.tile) d.classList.add("cur");
     d.onclick = () => goTile(t, false); g.appendChild(d);
   }
-  $("scaninfo").textContent = `${done.size} dari ${ncols() * nrows()} petak tanggal ini sudah dipindai`;
+  $("scaninfo").textContent = `${done.size} of ${ncols() * nrows()} tiles scanned for this date`;
   document.querySelectorAll(".modes button").forEach(b => b.classList.toggle("on", b.dataset.l === S.mode));
   const cnt = (f) => S.points.filter(f).length, dl = dateLabel();
-  const rows = [["kapal (tanggal ini)", cnt(p => p.date === dl && p.label === "kapal")],
-                ["bukan_kapal (tanggal ini)", cnt(p => p.date === dl && p.label === "bukan_kapal")],
-                ["ragu (tanggal ini)", cnt(p => p.date === dl && p.label === "ragu")],
-                ["total semua tanggal", S.points.length],
-                ["sudah diperiksa silang", cnt(p => p.second_labeler)]];
+  const rows = [["ship (this date)", cnt(p => p.date === dl && p.label === "kapal")],
+                ["not a ship (this date)", cnt(p => p.date === dl && p.label === "bukan_kapal")],
+                ["uncertain (this date)", cnt(p => p.date === dl && p.label === "ragu")],
+                ["total, all dates", S.points.length],
+                ["cross-checked", cnt(p => p.second_labeler)]];
   $("counts").innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
 }
 
 function scheduleSave() {
-  $("status").textContent = "menyimpan…"; $("status").className = "muted";
+  $("status").textContent = "saving…"; $("status").className = "muted";
   clearTimeout(S.saveT);
   S.saveT = setTimeout(async () => {
-    try { const r = await api("/api/points", S.points); $("status").textContent = `tersimpan (${r.saved} titik)`; }
-    catch (e) { $("status").textContent = "GAGAL menyimpan: " + e.message; $("status").className = "warn"; }
+    try { const r = await api("/api/points", S.points); $("status").textContent = `saved (${r.saved} points)`; }
+    catch (e) { $("status").textContent = "Save FAILED: " + e.message; $("status").className = "warn"; }
   }, 300);
 }
-async function saveProgress() { try { await api("/api/progress", S.progress); } catch (e) { $("status").textContent = "GAGAL simpan progres"; } }
+async function saveProgress() { try { await api("/api/progress", S.progress); } catch (e) { $("status").textContent = "Saving progress FAILED"; } }
 
 function markScanned() {
   const k = progKey(); S.progress[k] = S.progress[k] || {};
@@ -339,12 +339,12 @@ $("date").onchange = async () => { S.date = $("date").value; S.tile = 0; S.undo 
 (async () => {
   S.cfg = await api("/api/config");
   [S.points, S.progress] = await Promise.all([api("/api/points"), api("/api/progress")]);
-  $("who").textContent = (S.cfg.review ? "Mode PEMERIKSA: " : "Mode PELABEL: ") + S.cfg.labeler;
+  $("who").textContent = (S.cfg.review ? "REVIEW mode: " : "LABEL mode: ") + S.cfg.labeler;
   $("reviewrow").style.display = S.cfg.review ? "" : "none";
   $("date").innerHTML = S.cfg.dates.map(d => `<option value="${d}">${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}</option>`).join("");
   S.date = S.cfg.dates[0]; await loadImage(S.date); await loadRef(S.date, refKind()); draw();
-  $("status").textContent = `${S.points.length} titik dimuat`;
-})().catch(e => { document.body.innerHTML = `<pre style="padding:20px">Gagal memuat: ${e.message}</pre>`; });
+  $("status").textContent = `${S.points.length} points loaded`;
+})().catch(e => { document.body.innerHTML = `<pre style="padding:20px">Failed to load: ${e.message}</pre>`; });
 </script>
 </body>
 </html>

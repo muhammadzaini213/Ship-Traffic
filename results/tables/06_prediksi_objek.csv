@@ -1,4 +1,4 @@
-tanggal,id,set,y,lolos_vh,"Regresi logistik, 2 fitur","Regresi logistik, semua fitur","Random forest, semua fitur"
+tanggal,id,set,y,lolos_vh,"Logistic regression, 2 features","Logistic regression, all features","Random forest, all features"
 2026-07-12,1,pengembangan,1,True,1.0,1.0,1.0
 2026-07-12,2,pengembangan,1,True,1.0,1.0,1.0
 2026-07-24,1,pengembangan,1,True,1.0,1.0,1.0

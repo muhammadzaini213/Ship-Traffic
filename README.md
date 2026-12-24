@@ -1,8 +1,8 @@
 <div align="left">
 
-# Deteksi Trafik Kapal Koridor Masalembo
+# Masalembo Corridor Ship Traffic Detection
 
-**Deteksi kapal pada citra Sentinel-1 GRD dengan CFAR, morfologi, fitur bentuk, dan konfirmasi VH — Laut Jawa, Juli–Desember 2026.**
+**Finding ships in Sentinel-1 GRD radar images with CFAR, morphology, shape features, and VH confirmation. Java Sea, July–December 2026.**
 
 ![Python](https://img.shields.io/badge/Python-fed001?style=for-the-badge&logo=python&logoColor=1a1a00)
 ![Jupyter](https://img.shields.io/badge/Jupyter-2d2d2d?style=for-the-badge&logo=jupyter&logoColor=fed001)
@@ -18,186 +18,202 @@
 ## Preview
 
 <p align="center">
-  <img src="results/maps/peta_akhir.png" width="48%" alt="Peta akhir trafik kapal" />
-  <img src="results/figures/05_metrik_per_tahap.png" width="48%" alt="Metrik per tahap pipeline" />
+  <img src="results/maps/peta_akhir.png" width="48%" alt="Final ship traffic map" />
+  <img src="results/figures/05_metrik_per_tahap.png" width="48%" alt="Metrics per pipeline stage" />
 </p>
 
-> Kiri: 32 kapal dari 12 akuisisi dengan kerapatan kernel 1 km. Kanan: precision, recall, dan F1 tiap tahap pipeline.
+> Left: 32 ships from 12 acquisitions with a 1 km kernel density. Right: precision, recall, and F1 of each pipeline stage.
 
 ## Features
 
-- **Data asli Sentinel-1:** 12 tanggal IW GRDH VV+VH — sigma0 linear, UTM 50S, piksel 10 m, AOI 20 × 20 km di laut terbuka.
-- **CFAR buatan sendiri:** CA-CFAR model Gamma (ENL 3,7, Pfa 1e-6) — dibandingkan dengan Otsu sebagai baseline ambang global.
-- **Fitur fisik per objek:** panjang, luas, rasio sumbu, kontras VV/VH, dan GLCM — semua dalam meter dan dB.
-- **Konfirmasi VH:** objek dipertahankan hanya bila juga target CFAR di kanal VH — menghapus 57 dari 59 alarm palsu berlabel, dengan harga 3 kapal ber-VH lemah ikut tertolak.
-- **Evaluasi terhadap kebenaran dasar manual:** 295 titik pada 12 tanggal — F1 0,89 pada set pengembangan dan 0,95 pada set uji terpisah.
-- **Eksperimen ML (opsional):** regresi logistik dan random forest pada fitur objek, dibandingkan dengan aturan VH tanpa pelatihan.
+- **Real Sentinel-1 data:** 12 dates of IW GRDH VV+VH, linear sigma0, UTM 50S, 10 m pixels, 20 × 20 km AOI in the open sea.
+- **Our own CFAR:** CA-CFAR with a Gamma model (ENL 3.7, Pfa 1e-6), compared with Otsu as the global-threshold baseline.
+- **Physical features per object:** length, area, axis ratio, VV/VH contrast, and GLCM texture, with sizes in metres and contrast in dB.
+- **VH confirmation:** an object is kept only if it is also a CFAR target in the VH channel. This removes 57 of 59 labelled false alarms, at the cost of 3 ships with weak VH.
+- **Evaluation against manual ground truth:** 295 points on 12 dates. F1 is 0.89 on the development set and 0.95 on the separate test set.
+- **ML experiment (optional):** logistic regression and random forest on the object features, compared with the VH rule, which needs no training.
 
 ## Installation
 
 ```bash
-git clone https://github.com/muhammadzaini213/Ship-Traffic   # 1. ambil repository
-cd Ship-Traffic                                              # 2. masuk ke folder proyek
-python -m venv .venv                                         # 3. buat virtual environment
-source .venv/bin/activate                                    # 4. aktifkan environment
-pip install -r requirements.txt                              # 5. pasang pustaka
+git clone https://github.com/muhammadzaini213/Ship-Traffic   # 1. get the repository
+cd Ship-Traffic                                              # 2. enter the project folder
+python -m venv .venv                                         # 3. create a virtual environment
+source .venv/bin/activate                                    # 4. activate it
+pip install -r requirements.txt                              # 5. install the libraries
 ```
 
-> Google Colab: buka `notebooks/00_masalembo_ship_traffic.ipynb` (seluruh tahap dalam satu notebook) atau notebook terpisah 01–06. Sel pertama mendeteksi Colab, me-mount Drive, dan memasang pustaka. Data: buka folder Drive kelompok (tautan di bagian Usage, akun institusi), tambahkan pintasannya ke MyDrive, lalu isi nama folder itu di sel Pengaturan. Cukup folder `raw/`; notebook 02 membuat `processed/` di folder yang sama, jadi perlu akses Editor.
+> Google Colab: open `notebooks/00_masalembo_ship_traffic.ipynb` (every stage in one notebook) or the separate notebooks 01–06. The first cell detects Colab, mounts Drive, and installs the libraries. Data: open the group's Drive folder (link under Usage, institutional account), add a shortcut to MyDrive, then enter that folder name in the settings cell. Only the `raw/` folder is needed; notebook 02 creates `processed/` in the same folder, so you need Editor access.
 
 ## Usage
 
-### Unduh citra
+### Download the images
 
 ```bash
-python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # 1. AOI kelompok (sudah ada di repo)
-python scripts/s1_download.py search       # 2. isi data/scene_table.csv dari katalog CDSE (tanpa login)
-cp .env.example .env                       # 3. isi CDSE_CLIENT_ID dan CDSE_CLIENT_SECRET
-python scripts/s1_download.py download     # 4. unduh potongan AOI per tanggal ke data/raw/
+python scripts/make_aoi.py --lon 114.5576 --lat -5.2161 --size-km 20   # 1. the group's AOI (already in the repo)
+python scripts/s1_download.py search       # 2. fill data/scene_table.csv from the CDSE catalogue (no login)
+cp .env.example .env                       # 3. fill in CDSE_CLIENT_ID and CDSE_CLIENT_SECRET
+python scripts/s1_download.py download     # 4. download the AOI crop of each date to data/raw/
 ```
 
-> Anggota kelompok **tidak perlu mengunduh ulang**: `aoi/aoi.geojson` sudah ada di repo, dan citra cukup disalin dari `raw/` di `Ship-Traffic-dataset.zip` ke `data/raw/`. Pastikan `data/raw/` berisi citra AOI kelompok, bukan unduhan lama dari AOI lain.
+> Group members **do not need to download again**: `aoi/aoi.geojson` is already in the repo, and the images can be copied from `raw/` in `Ship-Traffic-dataset.zip` to `data/raw/`. Make sure `data/raw/` holds images of the group's AOI, not old downloads of another AOI.
 >
-> GeoTIFF mentah tidak masuk Git. Salinan dataset: [folder Google Drive](https://drive.google.com/drive/folders/12A_iHhy28JFPORsoAK2LcWTwFo-6Ot0b) (akses terbatas akun institusi).
+> Raw GeoTIFFs are not in Git. Dataset copy: [Google Drive folder](https://drive.google.com/drive/folders/12A_iHhy28JFPORsoAK2LcWTwFo-6Ot0b) (restricted to institutional accounts).
 
-### Jalankan pipeline
+### Run the pipeline
 
 ```bash
-jupyter lab                                # 1. buka Jupyter
-# notebooks/01_eksplorasi.ipynb            # 2. eksplorasi citra dan pemilihan AOI
-# notebooks/02_prapemrosesan.ipynb         # 3. dB, mask, filter speckle -> data/processed/
-# notebooks/03_segmentasi.ipynb            # 4. Otsu vs CFAR, morfologi, raster label
-# notebooks/04_fitur.ipynb                 # 5. tabel fitur dan konfirmasi VH
-# notebooks/05_evaluasi.ipynb              # 6. metrik, density map, peta akhir
-# notebooks/06_ml_eksperimen.ipynb         # 7. (opsional) klasifikasi objek dengan ML
+jupyter lab                                # 1. open Jupyter
+# notebooks/01_eksplorasi.ipynb            # 2. image exploration and AOI choice
+# notebooks/02_prapemrosesan.ipynb         # 3. dB, mask, speckle filter -> data/processed/
+# notebooks/03_segmentasi.ipynb            # 4. Otsu vs CFAR, morphology, label rasters
+# notebooks/04_fitur.ipynb                 # 5. feature table and VH confirmation
+# notebooks/05_evaluasi.ipynb              # 6. metrics, density map, final map
+# notebooks/06_ml_eksperimen.ipynb         # 7. (optional) object classification with ML
 ```
 
-> Jalankan notebook berurutan — tiap notebook membaca keluaran notebook sebelumnya.
+> Run the notebooks in order: each one reads the output of the previous one.
 
-### Pelabelan kebenaran dasar
+### Label the ground truth
 
 ```bash
-python scripts/labeling_server.py --labeler "Nama" --dates 20260712 20260724   # 1. pelabel pertama
-python scripts/labeling_server.py --labeler "Nama" --csv ground_truth/ground_truth_nama.csv \
-    --progress ground_truth/labeling_progress_nama.json                        # 2. pelabel kedua (buta, berkas terpisah)
-# buka http://127.0.0.1:8765                                                   # 3. pindai 25 petak per tanggal
-python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv ground_truth/ground_truth_terra.csv  # 4. kesepakatan + cek AOI
+python scripts/labeling_server.py --labeler "Name" --dates 20260712 20260724   # 1. first labeller
+python scripts/labeling_server.py --labeler "Name" --csv ground_truth/ground_truth_name.csv \
+    --progress ground_truth/labeling_progress_name.json                        # 2. second labeller (blind, separate file)
+# buka http://127.0.0.1:8765                                                   # 3. scan 25 tiles per date
+python scripts/kesepakatan_pelabel.py ground_truth/ground_truth_athif.csv ground_truth/ground_truth_terra.csv  # 4. agreement + AOI check
 ```
 
-> Pemeriksaan silang buta oleh dua pelabel lain: Athif 26 kapal sama dari 33 dan 26 (kesepakatan positif 0,88), Terra 25 kapal yang semuanya cocok dengan label utama (0,85). Tidak ada kapal yang dilabel bukan_kapal oleh pelabel lain. Rincian di `ground_truth/README.md`.
+> Blind cross-check by two other labellers: Athif shares 26 ships out of 33 and 26 (positive agreement 0.88), and all 25 of Terra's ships match the main labels (0.85). No ship was labelled `bukan_kapal` (not a ship) by another labeller. Details are in `ground_truth/README.md`.
 
-> Panel kedua di samping VV menampilkan data mentah yang sama sebagai VV berwarna, VH, atau komposit VV/VH. Hasil detektor tidak pernah ditampilkan.
+> The second panel next to VV shows the same raw data as coloured VV, VH, or a VV/VH composite. Detector results are never shown.
 
-### Tes
+### Tests
 
 ```bash
-PYTHONPATH=. python -m unittest discover -s tests -p "test_*.py" -v   # 1. uji CFAR dan Otsu
+PYTHONPATH=. python -m unittest discover -s tests -p "test_*.py" -v   # 1. test CFAR and Otsu
 ```
 
 ## Pipeline
 
-| Tahap | Notebook | Keluaran |
+| Stage | Notebook | Output |
 |---|---|---|
-| Eksplorasi | `01_eksplorasi.ipynb` | statistik kanal, kandidat target, parameter awal |
-| Prapemrosesan | `02_prapemrosesan.ipynb` | `S1_*_VV_prep.tif`, `mask_analisis.tif`, perbandingan Lee vs median |
-| Segmentasi | `03_segmentasi.ipynb` | `S1_*_VV_label.tif`, `03_deteksi.csv`, sensitivitas Pfa/jendela |
-| Fitur | `04_fitur.ipynb` | `04_fitur_objek.csv`, `04_seleksi_fitur.csv` |
-| Evaluasi | `05_evaluasi.ipynb` | `05_metrik_per_tahap.csv`, `05_metrik_per_set.csv`, density map, `peta_akhir.png`, `05_kapal_final.geojson` |
-| Eksperimen ML | `06_ml_eksperimen.ipynb` | `06_perbandingan_model.csv`, `06_kepentingan_fitur.csv` |
+| Exploration | `01_eksplorasi.ipynb` | channel statistics, target candidates, initial parameters |
+| Preprocessing | `02_prapemrosesan.ipynb` | `S1_*_VV_prep.tif`, `mask_analisis.tif`, Lee vs median comparison |
+| Segmentation | `03_segmentasi.ipynb` | `S1_*_VV_label.tif`, `03_deteksi.csv`, Pfa/window sensitivity |
+| Features | `04_fitur.ipynb` | `04_fitur_objek.csv`, `04_seleksi_fitur.csv` |
+| Evaluation | `05_evaluasi.ipynb` | `05_metrik_per_tahap.csv`, `05_metrik_per_set.csv`, density map, `peta_akhir.png`, `05_kapal_final.geojson` |
+| ML experiment | `06_ml_eksperimen.ipynb` | `06_perbandingan_model.csv`, `06_kepentingan_fitur.csv` |
 
 ## Parameter
 
-| Parameter | Nilai | Alasan |
+| Parameter | Value | Reason |
 |---|---|---|
-| `CFAR_GUARD_SIZE_PX` | 10 (kotak 21 px) | lebih besar dari kapal terpanjang pada citra |
-| `CFAR_WINDOW_SIZE_PX` | 42 (kotak 85 px) | cukup sampel laut untuk estimasi latar |
-| `CFAR_PFA` | 1e-6 | ambang 7,5 dB di atas latar lokal |
-| `CFAR_ENL` | 3,7 | estimasi ENL citra mentah (tahap 02) |
-| `CLOSING_RADIUS_PX` / `MIN_OBJECT_PX` | 1 / 5 | menyatukan fragmen kapal, membuang speckle |
-| `VH_CONFIRM_PFA` | 1e-6 | ambang VH sama dengan detektor, tidak di-tuning dari label |
-| `MATCH_TOL_PX` | 10 (100 m) | jauh di atas resolusi, jauh di bawah jarak pasangan kapal (≈383 m) |
+| `CFAR_GUARD_SIZE_PX` | 10 (21 px box) | larger than the longest ship in the images |
+| `CFAR_WINDOW_SIZE_PX` | 42 (85 px box) | enough sea samples to estimate the background |
+| `CFAR_PFA` | 1e-6 | threshold 7.5 dB above the local background |
+| `CFAR_ENL` | 3.7 | ENL estimated from the raw images (stage 02) |
+| `CLOSING_RADIUS_PX` / `MIN_OBJECT_PX` | 1 / 5 | joins ship fragments, drops speckle |
+| `VH_CONFIRM_PFA` | 1e-6 | same VH threshold as the detector, not tuned on the labels |
+| `MATCH_TOL_PX` | 10 (100 m) | well above the resolution, well below the distance between ship pairs (≈383 m) |
 
-> Semua parameter tercatat di `src/config.py`. Seed acak `RANDOM_SEED = 42`.
+> All parameters are recorded in `src/config.py`. Random seed: `RANDOM_SEED = 42`.
 
 ## Results
 
-| Tahap | Deteksi | TP | FP | FN | Precision | Recall | F1 |
+| Stage | Detections | TP | FP | FN | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
-| Otsu | 105 275 | 9 | 105 266 | 24 | 0,00 | 0,27 | 0,00 |
-| CFAR mentah | 1 592 | 33 | 1 558 | 0 | 0,02 | 1,00 | 0,04 |
-| CFAR + morfologi | 92 | 32 | 59 | 1 | 0,35 | 0,97 | 0,52 |
-| + konfirmasi VH | 32 | 29 | 2 | 4 | 0,94 | 0,88 | 0,91 |
+| Otsu | 105,275 | 9 | 105,266 | 24 | 0.00 | 0.27 | 0.00 |
+| Raw CFAR | 1,592 | 33 | 1,558 | 0 | 0.02 | 1.00 | 0.04 |
+| CFAR + morphology | 92 | 32 | 59 | 1 | 0.35 | 0.97 | 0.52 |
+| + VH confirmation | 32 | 29 | 2 | 4 | 0.94 | 0.88 | 0.91 |
 
-> Evaluasi per objek pada 12 tanggal berlabel. Rerata trafik 2,7 kapal per akuisisi — 0,72 deteksi per 100 km² per akuisisi.
+> Object-level evaluation on 12 labelled dates. Mean traffic is 2.7 ships per acquisition, or 0.72 detections per 100 km² per acquisition.
 
-| Tahap akhir | Tanggal | Kapal | TP | FP | FN | Precision | Recall | F1 |
+| Final stage | Dates | Ships | TP | FP | FN | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|---|
-| Set pengembangan | 6 | 24 | 20 | 1 | 4 | 0,95 | 0,83 | 0,89 |
-| Set uji terpisah | 6 | 9 | 9 | 1 | 0 | 0,90 | 1,00 | 0,95 |
+| Development set | 6 | 24 | 20 | 1 | 4 | 0.95 | 0.83 | 0.89 |
+| Separate test set | 6 | 9 | 9 | 1 | 0 | 0.90 | 1.00 | 0.95 |
 
-> Set uji dilabel setelah pipeline dibekukan. Sisa kesalahan: 2 FP berupa potongan kapal panjang yang terbelah; 3 FN kapal ber-VH lemah yang ditolak konfirmasi VH (dua di tanggal laut tenang 2026-12-03); 1 FN *target masking* di dekat kapal sangat terang.
+> The test set was labelled after the pipeline was frozen. Remaining errors: 2 FP are pieces of long ships that were split; 3 FN are ships with weak VH rejected by VH confirmation (two on the calm-sea date 2026-12-03); 1 FN is *target masking* next to a very bright ship.
 
 ## Project structure
 
 ```text
 Ship-Traffic/
-├── aoi/aoi.geojson                  # batas AOI 20 x 20 km (EPSG:4326)
+├── aoi/aoi.geojson                  # 20 x 20 km AOI boundary (EPSG:4326)
 ├── data/
-│   ├── scene_table.csv              # 12 scene Sentinel-1 yang dipakai
-│   ├── raw/                         # GeoTIFF mentah VV/VH (tidak masuk Git)
-│   └── processed/                   # keluaran notebook 02-03 (tidak masuk Git)
+│   ├── scene_table.csv              # the 12 Sentinel-1 scenes used
+│   ├── raw/                         # raw VV/VH GeoTIFFs (not in Git)
+│   └── processed/                   # output of notebooks 02-03 (not in Git)
 ├── ground_truth/
-│   ├── ground_truth.csv             # 295 titik manual: kapal / bukan_kapal / ragu
-│   ├── ground_truth_athif.csv       # pelabelan buta pemeriksa silang (kesepakatan positif 0,88)
-│   ├── ground_truth_terra.csv       # pelabelan buta pemeriksa silang kedua (kesepakatan positif 0,85)
-│   └── README.md                    # pedoman pelabelan
-├── notebooks/                       # alur kerja 01-06 + 00 (semua tahap dalam satu notebook)
+│   ├── ground_truth.csv             # 295 manual points: kapal / bukan_kapal / ragu
+│   ├── ground_truth_athif.csv       # blind cross-check labels (positive agreement 0.88)
+│   ├── ground_truth_terra.csv       # second blind cross-check labels (positive agreement 0.85)
+│   └── README.md                    # labelling guidelines
+├── notebooks/                       # workflow 01-06 + 00 (every stage in one notebook)
 ├── scripts/
-│   ├── make_aoi.py                  # pembuat AOI persegi UTM
-│   ├── s1_download.py               # pencarian katalog dan unduhan CDSE
-│   ├── cari_aoi_ramai.py            # penyaringan AOI terpadat
-│   ├── labeling_server.py           # alat pelabelan berbasis browser
-│   └── kesepakatan_pelabel.py       # kesepakatan antar-pelabel dan cek AOI
+│   ├── make_aoi.py                  # builds a square UTM AOI
+│   ├── s1_download.py               # CDSE catalogue search and download
+│   ├── cari_aoi_ramai.py            # finds the busiest AOI
+│   ├── labeling_server.py           # browser-based labelling tool
+│   ├── kesepakatan_pelabel.py       # labeller agreement and AOI check
+│   ├── build_split_ship_figures.py  # figures of long ships split into two objects
+│   └── build_hero_image.py          # radar picture and markers for the website hero
 ├── src/
-│   ├── cfar.py                      # CA-CFAR (implementasi mahasiswa)
-│   ├── otsu.py                      # Otsu (implementasi mahasiswa)
-│   ├── preprocess.py                # dB, ENL, filter Lee, mask
-│   ├── morphology.py                # opening, closing, komponen terhubung
-│   ├── features.py                  # fitur bentuk, kontras VV/VH, GLCM
-│   ├── metrics.py                   # pencocokan titik dan metrik objek
-│   └── config.py                    # seluruh parameter
-├── tests/                           # uji unit CFAR dan Otsu
+│   ├── cfar.py                      # CA-CFAR (written by the students)
+│   ├── otsu.py                      # Otsu (written by the students)
+│   ├── preprocess.py                # dB, ENL, Lee filter, mask
+│   ├── morphology.py                # opening, closing, connected components
+│   ├── features.py                  # shape features, VV/VH contrast, GLCM
+│   ├── metrics.py                   # point matching and object metrics
+│   └── config.py                    # all parameters
+├── tests/                           # CFAR and Otsu unit tests
 ├── results/                         # figures/, tables/, maps/
+├── site/                            # project website (GitHub Pages)
 └── docs/
-    ├── user-guide/                  # Buku Panduan (PDF): cara menjalankan proyek
-    ├── proses/                      # Proses dan Alasan (PDF): setiap tahap dan alasan pemilihannya
-    ├── laporan.md                   # draf laporan tertulis (sumber PDF 4–6 halaman)
-    └── *.md                         # proposal, log kontribusi, pengungkapan AI, atribusi
+    ├── user-guide/                  # User Guide (PDF, in Indonesian): how to run the project
+    ├── proses/                      # Process and Rationale (PDF, in Indonesian): every stage and why
+    ├── laporan.md                   # written report draft (source of the 4–6 page PDF)
+    └── *.md                         # proposal, contribution log, AI disclosure, attribution
 ```
 
-> Algoritma inti Otsu dan CFAR ditulis sendiri oleh mahasiswa di `src/otsu.py` dan `src/cfar.py`.
+> The core Otsu and CFAR algorithms were written by the students in `src/otsu.py` and `src/cfar.py`.
+
+### Indonesian names in the data
+
+File names, column names, and label values keep their original Indonesian spelling, because the notebooks, scripts, and saved labels depend on them.
+
+| Name | Meaning |
+|---|---|
+| `kapal` / `bukan_kapal` / `ragu` | ship / not a ship / uncertain |
+| `tidak_dilabel` | unlabelled |
+| `pengembangan` / `uji` | development set / test set |
+| `tanggal`, `tahap`, `deteksi` | date, stage, detections |
+| `lolos_vh`, `kelas` | passed VH confirmation, class |
+| `laut_sangat_tenang` | very calm sea |
 
 ## Team
 
-**Kelompok 9B**
+**Group 9B**
 
-| Anggota | NIM |
+| Member | Student ID |
 |---|---|
 | Muhammad Athif Azzaky | 11231052 |
 | Muhammad Zaini | 11241064 |
 | Terrano Jazil Fadiatmoko | 11241082 |
 
-> Tugas Besar Pengolahan Citra Digital, Institut Teknologi Kalimantan, Gasal 2026/2027 — tema 5, trafik kapal.
+> Digital Image Processing final project, Institut Teknologi Kalimantan, odd semester 2026/2027. Theme 5: ship traffic.
 
 ## License
 
-Kode untuk keperluan akademik mata kuliah Pengolahan Citra Digital ITK. Data citra mengikuti lisensi terbuka Copernicus:
+The code is for academic use in the ITK Digital Image Processing course. The image data follows the open Copernicus licence:
 
 "Contains modified Copernicus Sentinel data 2026"
 
 ## Privacy
 
-> Kredensial CDSE disimpan di `.env` lokal dan diabaikan Git — jangan pernah meng-commit berkas itu.
+> CDSE credentials are kept in a local `.env` that Git ignores. Never commit that file.
 
 ## Connect
 

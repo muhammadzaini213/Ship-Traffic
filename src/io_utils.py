@@ -1,4 +1,4 @@
-"""I/O untuk GeoTIFF dan AOI."""
+"""I/O for GeoTIFF files and the AOI."""
 
 from pathlib import Path
 from typing import Any, Tuple
@@ -8,7 +8,7 @@ import rasterio
 
 
 def read_geotiff(path: str) -> Tuple[np.ndarray, Any, Any]:
-    """Membaca GeoTIFF dan mengembalikan array, transform, serta CRS."""
+    """Read a GeoTIFF and return the array, transform, and CRS."""
     with rasterio.open(path) as src:
         array = src.read(1)
         return array, src.transform, src.crs
@@ -16,7 +16,7 @@ def read_geotiff(path: str) -> Tuple[np.ndarray, Any, Any]:
 
 def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any,
                  nodata: Any = None, tags: dict = None) -> None:
-    """Menyimpan array sebagai GeoTIFF satu band (kompresi deflate)."""
+    """Save an array as a single-band GeoTIFF (deflate compression)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(
         path,
@@ -37,14 +37,14 @@ def save_geotiff(path: str, array: np.ndarray, transform: Any, crs: Any,
 
 
 def list_scene_dates(raw_dir: str) -> list:
-    """Mengembalikan daftar tanggal (YYYYMMDD) dari berkas S1_YYYYMMDD_VV.tif, terurut."""
+    """Return the sorted list of dates (YYYYMMDD) from the S1_YYYYMMDD_VV.tif files."""
     return sorted(p.name.split("_")[1] for p in Path(raw_dir).glob("S1_*_VV.tif"))
 
 
 def load_stack(raw_dir: str, pol: str = "VV", dates: list = None) -> Tuple[np.ndarray, list, Any, Any]:
-    """Memuat seluruh tanggal satu polarisasi sebagai array (n_tanggal, tinggi, lebar).
+    """Load all dates of one polarisation as an array (n_dates, height, width).
 
-    Nilai yang dikembalikan adalah sigma0 linear apa adanya (float32).
+    The returned values are linear sigma0 as stored (float32).
     Output: (stack, dates, transform, crs).
     """
     dates = dates or list_scene_dates(raw_dir)
@@ -56,7 +56,7 @@ def load_stack(raw_dir: str, pol: str = "VV", dates: list = None) -> Tuple[np.nd
 
 
 def load_aoi(path: str):
-    """Memuat GeoJSON AOI dengan GeoPandas."""
+    """Load the AOI GeoJSON with GeoPandas."""
     import geopandas as gpd
 
     return gpd.read_file(path)

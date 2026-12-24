@@ -1,26 +1,26 @@
-"""Alat bantu pelabelan kebenaran dasar (ground truth) kapal pada citra Sentinel-1 VV.
+"""Labelling tool for the ship ground truth on Sentinel-1 VV images.
 
-Menjalankan server web lokal (hanya 127.0.0.1) yang menampilkan citra per petak
-sehingga SELURUH citra dipindai, bukan hanya kandidat detektor (menghindari bias
-recall). Klik pada citra menambah titik berlabel; hasil langsung disimpan ke CSV.
+Runs a local web server (127.0.0.1 only) that shows the image tile by tile
+so that the WHOLE image is scanned, not only detector candidates (avoiding recall
+bias). Clicking the image adds a labelled point; results are saved to CSV immediately.
 
-Pemakaian:
-    # pelabel pertama
-    python scripts/labeling_server.py --labeler "Nama Anda"
+Usage:
+    # first labeller
+    python scripts/labeling_server.py --labeler "Your Name"
 
-    # pemeriksa silang (pelabel kedua): meninjau titik yang sudah ada
-    python scripts/labeling_server.py --labeler "Nama Pemeriksa" --review
+    # cross-checker (second labeller): review existing points
+    python scripts/labeling_server.py --labeler "Reviewer Name" --review
 
-lalu buka http://127.0.0.1:8765 di browser.
+then open http://127.0.0.1:8765 in a browser.
 
-Keluaran:
+Output:
     ground_truth/ground_truth.csv         id,date,row,col,label,labeler,second_labeler,label_awal
-    ground_truth/labeling_progress.json   petak yang sudah dipindai per tanggal & pelabel
+    ground_truth/labeling_progress.json   tiles already scanned per date & labeller
 
-Citra ditampilkan dari data/raw/S1_YYYYMMDD_VV.tif (dB, rentang median-6 s.d.
-median+14 dB per tanggal); salinan PNG 8-bit disimpan di data/processed/labeling/ (tidak masuk Git).
-Panel referensi kedua (opsional) menampilkan data mentah yang sama dengan cara lain: VV berwarna,
-VH, atau komposit VV/VH. Detektor CFAR dan keluaran pipeline lainnya sengaja TIDAK ditampilkan.
+Images are shown from data/raw/S1_YYYYMMDD_VV.tif (dB, range median-6 to
+median+14 dB per date); 8-bit PNG copies are stored in data/processed/labeling/ (not in Git).
+The second reference panel (optional) shows the same raw data in another way: coloured VV,
+VH, or a VV/VH composite. The CFAR detector and other pipeline outputs are deliberately NOT shown.
 """
 
 from __future__ import annotations
@@ -52,29 +52,29 @@ def list_dates() -> list[str]:
     return sorted(p.name.split("_")[1] for p in RAW_DIR.glob("S1_*_VV.tif"))
 
 
-REF_KINDS = {"vv_warna", "vh", "komposit"}   # panel referensi kedua (data citra mentah, bukan hasil pipeline)
+REF_KINDS = {"vv_warna", "vh", "komposit"}   # second reference panel (raw image data, not pipeline results)
 
 
 def _db_stretch(band: str, date: str, lo_off: float = -6.0, hi_off: float = 14.0):
-    """Membaca kanal mentah, mengubah ke dB, dan meregang ke 0..1 (median+lo_off s.d. median+hi_off dB per tanggal)."""
+    """Read a raw channel, convert to dB, and stretch to 0..1 (median+lo_off to median+hi_off dB per date)."""
     with rasterio.open(RAW_DIR / f"S1_{date}_{band}.tif") as src:
         a = src.read(1).astype(np.float64)
     valid = np.isfinite(a) & (a > 0)
     db = np.full(a.shape, np.nan)
     db[valid] = 10 * np.log10(a[valid])
-    # laut abu-abu gelap, kapal (+15..30 dB di atas laut) putih: rentang median-6 s.d. median+14 dB
+    # dark grey sea, white ships (+15..30 dB above the sea): range median-6 to median+14 dB
     med = np.median(db[valid])
     lo, hi = med + lo_off, med + hi_off
     return np.clip((np.nan_to_num(db, nan=lo) - lo) / (hi - lo), 0, 1), db
 
 
 def ensure_png(date: str, kind: str = "vv") -> Path:
-    """Membuat PNG 8-bit bila belum ada.
+    """Create an 8-bit PNG if it does not exist yet.
 
-    vv       : VV dB abu-abu (tampilan utama; dipakai juga untuk snap titik ke piksel terang)
-    vv_warna : VV yang sama dengan colormap magma (data identik, hanya lebih mudah dibaca)
-    vh       : VH dB abu-abu
-    komposit : R = VV, G = VH, B = VV - VH (kapal tampak kuning-hijau, laut biru gelap)
+    vv       : grey VV dB (main view; also used to snap points to bright pixels)
+    vv_warna : the same VV with the magma colormap (identical data, only easier to read)
+    vh       : grey VH dB
+    komposit : R = VV, G = VH, B = VV - VH (ships look yellow-green, sea dark blue)
     """
     name = f"S1_{date}_VV.png" if kind == "vv" else f"S1_{date}_{kind}.png"
     out = CACHE_DIR / name
@@ -83,7 +83,7 @@ def ensure_png(date: str, kind: str = "vv") -> Path:
     import matplotlib.pyplot as plt
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    # panel referensi: laut lebih gelap (median-2 s.d. median+20 dB) agar objek terang lebih menonjol dari speckle
+    # reference panel: darker sea (median-2 to median+20 dB) so bright objects stand out more from speckle
     ref = dict(lo_off=-2.0, hi_off=20.0)
     if kind == "vv":
         img, _ = _db_stretch("VV", date)
@@ -143,7 +143,7 @@ def make_handler(args, shape):
     csv_path, prog_path = Path(args.csv), Path(args.progress)
 
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, fmt, *a):  # senyap kecuali error
+        def log_message(self, fmt, *a):  # silent except for errors
             pass
 
         def _send(self, code, body: bytes, ctype: str):
@@ -174,7 +174,7 @@ def make_handler(args, shape):
                 date, _, kind = self.path[5:-4].partition("_")
                 kind = kind or "vv"
                 if date not in args.dates or (kind != "vv" and kind not in REF_KINDS):
-                    self._send(HTTPStatus.NOT_FOUND, b"tanggal/jenis tidak dikenal", "text/plain")
+                    self._send(HTTPStatus.NOT_FOUND, b"unknown date/kind", "text/plain")
                     return
                 self._send(HTTPStatus.OK, ensure_png(date, kind).read_bytes(), "image/png")
             else:
@@ -185,11 +185,11 @@ def make_handler(args, shape):
             try:
                 data = json.loads(self.rfile.read(n) or b"null")
             except json.JSONDecodeError:
-                self._json({"error": "JSON tidak valid"}, HTTPStatus.BAD_REQUEST)
+                self._json({"error": "invalid JSON"}, HTTPStatus.BAD_REQUEST)
                 return
             if self.path == "/api/points":
                 if not isinstance(data, list):
-                    self._json({"error": "harus list"}, HTTPStatus.BAD_REQUEST)
+                    self._json({"error": "must be a list"}, HTTPStatus.BAD_REQUEST)
                     return
                 clean = []
                 for p in data:
@@ -199,10 +199,10 @@ def make_handler(args, shape):
                              "second_labeler": str(p.get("second_labeler", "")),
                              "label_awal": str(p.get("label_awal", ""))}
                     except (KeyError, TypeError, ValueError):
-                        self._json({"error": f"titik tidak valid: {p}"}, HTTPStatus.BAD_REQUEST)
+                        self._json({"error": f"invalid point: {p}"}, HTTPStatus.BAD_REQUEST)
                         return
                     if q["label"] not in LABELS or not (0 <= q["row"] < shape[0] and 0 <= q["col"] < shape[1]):
-                        self._json({"error": f"label/posisi tidak valid: {p}"}, HTTPStatus.BAD_REQUEST)
+                        self._json({"error": f"invalid label/position: {p}"}, HTTPStatus.BAD_REQUEST)
                         return
                     clean.append(q)
                 with LOCK:
@@ -220,35 +220,35 @@ def make_handler(args, shape):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--labeler", required=True, help="nama pelabel (atau pemeriksa bila --review)")
-    ap.add_argument("--review", action="store_true", help="mode pemeriksa silang")
-    ap.add_argument("--dates", nargs="*", help="YYYYMMDD; default semua tanggal di data/raw")
+    ap.add_argument("--labeler", required=True, help="labeller name (or reviewer with --review)")
+    ap.add_argument("--review", action="store_true", help="cross-check mode")
+    ap.add_argument("--dates", nargs="*", help="YYYYMMDD; default: all dates in data/raw")
     ap.add_argument("--csv", default=str(ROOT / "ground_truth" / "ground_truth.csv"))
     ap.add_argument("--progress", default=str(ROOT / "ground_truth" / "labeling_progress.json"))
-    ap.add_argument("--tile", type=int, default=400, help="ukuran petak (px)")
-    ap.add_argument("--margin", type=int, default=24, help="tepi konteks di sekitar petak (px)")
-    ap.add_argument("--edge", type=int, default=40, help="tepi AOI yang dibuang di analisis (px), ditandai")
+    ap.add_argument("--tile", type=int, default=400, help="tile size (px)")
+    ap.add_argument("--margin", type=int, default=24, help="context margin around the tile (px)")
+    ap.add_argument("--edge", type=int, default=40, help="AOI edge removed in the analysis (px), marked")
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args()
 
     args.dates = args.dates or list_dates()
     if not args.dates:
-        raise SystemExit("Tidak ada citra di data/raw. Jalankan scripts/s1_download.py dulu.")
+        raise SystemExit("No images in data/raw. Run scripts/s1_download.py first.")
     with rasterio.open(RAW_DIR / f"S1_{args.dates[0]}_VV.tif") as src:
         shape = (src.height, src.width)
 
-    print("Menyiapkan citra PNG ...", flush=True)
+    print("Preparing PNG images ...", flush=True)
     for d in args.dates:
         ensure_png(d)
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args, shape))
-    mode = "PEMERIKSA" if args.review else "PELABEL"
-    print(f"{mode}: {args.labeler} | {len(args.dates)} tanggal | CSV: {args.csv}")
-    print(f"Buka http://127.0.0.1:{args.port}  (Ctrl+C untuk berhenti)", flush=True)
+    mode = "REVIEWER" if args.review else "LABELLER"
+    print(f"{mode}: {args.labeler} | {len(args.dates)} dates | CSV: {args.csv}")
+    print(f"Open http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nBerhenti.")
+        print("\nStopped.")
 
 
 if __name__ == "__main__":

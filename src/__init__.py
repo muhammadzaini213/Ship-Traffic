@@ -1,1 +1,1 @@
-"""Utilitas untuk proyek deteksi trafik kapal."""
+"""Utilities for the ship traffic detection project."""

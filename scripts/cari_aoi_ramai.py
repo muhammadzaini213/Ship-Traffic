@@ -1,17 +1,17 @@
-"""Penyaringan lokasi AOI: mencari kotak 20 x 20 km dengan lalu lintas kapal terpadat
-di sekitar Masalembo.
+"""AOI location screening: find the 20 x 20 km box with the densest ship traffic
+around Masalembo.
 
-Langkah:
-1) unduh citra overview VV 100 x 100 km (piksel 40 m, resampling bilinear) yang
-   berpusat di Masalembo untuk tanggal-tanggal laut normal (Jul-Okt 2026);
-2) deteksi kasar target terang: piksel > 10 dB di atas rerata lokal 31x31 px dan
-   > -15 dB, di luar daratan dan objek persisten;
-3) hitung jumlah deteksi dalam jendela geser 20 x 20 km, pilih yang terpadat.
+Steps:
+1) download 100 x 100 km VV overview images (40 m pixels, bilinear resampling)
+   centred on Masalembo for normal-sea dates (Jul-Oct 2026);
+2) rough detection of bright targets: pixels > 10 dB above the 31x31 px local mean and
+   > -15 dB, outside land and persistent objects;
+3) count detections in a 20 x 20 km sliding window and pick the densest.
 
-Ini hanya penyaringan untuk MEMILIH lokasi, bukan detektor kapal final (detektor final
-memakai CFAR di resolusi 10 m pada tahap 03).
+This is only screening to CHOOSE a location, not the final ship detector (the final
+detector uses CFAR at 10 m resolution in stage 03).
 
-Pemakaian:
+Usage:
     python scripts/cari_aoi_ramai.py
 """
 
@@ -37,19 +37,19 @@ FIG_DIR = ROOT / "results" / "figures"
 TAB_DIR = ROOT / "results" / "tables"
 
 UTM_EPSG = 32750
-CENTER_LONLAT = (114.43, -5.55)   # Pulau Masalembo
+CENTER_LONLAT = (114.43, -5.55)   # Masalembo Island
 HALF_M = 50_000                   # overview 100 x 100 km
-RES_M = 40                        # 2500 x 2500 px (batas Process API 2500 px)
-AOI_M = 20_000                    # ukuran AOI final
+RES_M = 40                        # 2500 x 2500 px (Process API limit 2500 px)
+AOI_M = 20_000                    # final AOI size
 DATES_NORMAL = ["2026-07-12", "2026-07-24", "2026-08-05", "2026-08-17", "2026-08-29",
                 "2026-09-10", "2026-09-22", "2026-10-04", "2026-10-16"]
 
-LOCAL_WIN = 31          # rerata lokal 31 px = 1,24 km
-CONTRAST_DB = 10        # target > 10 dB di atas rerata lokal
-MIN_DB = -15            # dan nilai mutlak > -15 dB
-LAND_DB = -12           # median temporal > -12 dB dianggap daratan
-PERSIST_MIN = 3         # terdeteksi di >= 3 tanggal pada posisi sama = objek tetap
-MAX_LAND_FRAC = 0.15    # AOI final maksimal 15% daratan
+LOCAL_WIN = 31          # 31 px local mean = 1.24 km
+CONTRAST_DB = 10        # target > 10 dB above the local mean
+MIN_DB = -15            # and absolute value > -15 dB
+LAND_DB = -12           # temporal median > -12 dB counts as land
+PERSIST_MIN = 3         # detected on >= 3 dates at the same position = fixed object
+MAX_LAND_FRAC = 0.15    # final AOI may contain at most 15% land
 
 EVALSCRIPT = """//VERSION=3
 function setup() {
@@ -109,7 +109,7 @@ def download(token: str, date: str, time_utc: str, bbox) -> Path:
 
 
 def detect(vv: np.ndarray) -> np.ndarray:
-    """Mask target terang kasar (bukan detektor final)."""
+    """Rough mask of bright targets (not the final detector)."""
     valid = np.isfinite(vv)
     lin = np.where(valid, vv, 0.0)
     local = ndi.uniform_filter(lin, LOCAL_WIN) / np.maximum(ndi.uniform_filter(valid.astype(float), LOCAL_WIN), 1e-6)
@@ -134,29 +134,29 @@ def main() -> None:
             transform = src.transform
     stack = np.stack(stack)
     covered_all = np.isfinite(stack).all(axis=0)
-    print(f"liputan semua tanggal: {covered_all.mean()*100:.1f}% overview")
+    print(f"coverage on all dates: {covered_all.mean()*100:.1f}% of the overview")
 
     med_db = 10 * np.log10(np.maximum(np.nanmedian(stack, axis=0), 1e-10))
-    land = ndi.binary_dilation(med_db > LAND_DB, iterations=5)   # buffer 200 m
+    land = ndi.binary_dilation(med_db > LAND_DB, iterations=5)   # 200 m buffer
     dets = np.stack([detect(v) & ~land for v in stack])
     persist = ndi.binary_dilation(dets, structure=np.ones((1, 5, 5))).sum(axis=0) >= PERSIST_MIN
     persist = ndi.binary_dilation(persist, iterations=2)
 
-    # titik deteksi (centroid komponen) per tanggal
+    # detection points (component centroids) per date
     points = []
     for k, d in enumerate(DATES_NORMAL):
         m = dets[k] & ~persist
         lab, n = ndi.label(m)
         for (r, c) in ndi.center_of_mass(m, lab, range(1, n + 1)):
             points.append((d, r, c))
-    print(f"total deteksi kasar (9 tanggal): {len(points)}")
+    print(f"total rough detections (9 dates): {len(points)}")
 
     H, W = med_db.shape
     count = np.zeros((H, W))
     for _, r, c in points:
         count[int(r), int(c)] += 1
 
-    # jendela geser 20 x 20 km, langkah 1 km
+    # 20 x 20 km sliding window, 1 km step
     w = AOI_M // RES_M
     step = 1000 // RES_M
     ii = np.pad(count, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
@@ -172,7 +172,7 @@ def main() -> None:
             cands.append((box(ii, r, c), r, c))
     cands.sort(reverse=True)
 
-    # 3 jendela terpadat yang tidak saling tumpang tindih
+    # the 3 densest non-overlapping windows
     to_wgs = Transformer.from_crs(UTM_EPSG, 4326, always_xy=True)
     chosen = []
     for n_, r, c in cands:
@@ -181,7 +181,7 @@ def main() -> None:
         if len(chosen) == 3:
             break
 
-    # AOI lama (pusat Masalembo) sebagai pembanding
+    # old AOI (centred on Masalembo) for comparison
     r_old = c_old = (H - w) // 2
     rows = []
     for name, (n_, r, c) in [*((f"usulan_{i+1}", ch) for i, ch in enumerate(chosen)),
@@ -210,18 +210,18 @@ def main() -> None:
     axes[0].imshow(med_db, cmap="gray", vmin=-28, vmax=-2)
     rr = [p[1] for p in points]; cc = [p[2] for p in points]
     axes[0].scatter(cc, rr, s=6, c="red")
-    axes[0].set_title(f"Median VV 9 tanggal (Jul–Okt 2026) + {len(points)} deteksi kasar")
+    axes[0].set_title(f"VV median of 9 dates (Jul–Oct 2026) + {len(points)} rough detections")
     im = axes[1].imshow(dens / dens.max(), cmap="magma")
-    axes[1].set_title("Kepadatan deteksi relatif (Gaussian ~1 km)")
+    axes[1].set_title("Relative detection density (Gaussian ~1 km)")
     fig.colorbar(im, ax=axes[1], shrink=0.7)
     for ax in axes:
         for i, (n_, r, c) in enumerate(chosen):
             ax.add_patch(Rectangle((c, r), w, w, fill=False, color="cyan", lw=2))
             ax.text(c + 5, r + 25, f"#{i+1} ({int(n_)})", color="cyan", fontsize=11, weight="bold")
         ax.add_patch(Rectangle((c_old, r_old), w, w, fill=False, color="yellow", lw=1.5, ls="--"))
-        ax.text(c_old + 5, r_old + w - 10, "AOI lama", color="yellow", fontsize=10)
+        ax.text(c_old + 5, r_old + w - 10, "old AOI", color="yellow", fontsize=10)
         ax.set_xticks([]); ax.set_yticks([])
-    fig.suptitle("Penyaringan lokasi AOI 20×20 km di area 100×100 km sekitar Masalembo (piksel 40 m)")
+    fig.suptitle("Screening for a 20×20 km AOI in the 100×100 km area around Masalembo (40 m pixels)")
     fig.text(0.99, 0.01, "Contains modified Copernicus Sentinel data 2026", ha="right", fontsize=8, color="0.4")
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG_DIR / "01b_penyaringan_aoi.png", dpi=130, bbox_inches="tight")

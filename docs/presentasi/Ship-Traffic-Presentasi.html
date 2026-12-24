@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deteksi Trafik Kapal Masalembo · Kelompok 9B</title>
+<title>Masalembo Ship Traffic Detection · Group 9B</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:ital,wght@0,300;0,400;0,500;1,200;1,300&display=swap">
@@ -132,190 +132,190 @@ body.show-overview .viewport,body.show-overview .hint{display:none}
 <div class="viewport" id="viewport">
 <main class="stage" id="stage">
 
-  <section class="slide cover" data-title="Deteksi Trafik Kapal Masalembo">
+  <section class="slide cover" data-title="Masalembo Ship Traffic Detection">
     <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
-    <div class="cover-in"><h1>Deteksi Trafik Kapal Masalembo</h1><ul class="topics"><li>Data dan AOI</li><li>Metode deteksi</li><li>Hasil dan kesimpulan</li></ul><p class="by">Kelompok 9B · Tugas Besar Pengolahan Citra Digital ITK 2026</p></div>
-    <aside class="notes">Perkenalkan kelompok: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. Tiga topik ini sekaligus agenda.</aside>
+    <div class="cover-in"><h1>Masalembo Ship Traffic Detection</h1><ul class="topics"><li>Data and AOI</li><li>Detection method</li><li>Results and conclusions</li></ul><p class="by">Group 9B · Digital Image Processing Final Project, ITK 2026</p></div>
+    <aside class="notes">Introduce the group: Muhammad Athif Azzaky, Muhammad Zaini, Terrano Jazil Fadiatmoko. These three topics are also the agenda.</aside>
   </section>
 
-  <section class="slide frame" data-title="Kenapa Masalembo?">
-    <div class="head">Latar Belakang</div>
+  <section class="slide frame" data-title="Why Masalembo?">
+    <div class="head">Background</div>
     <div class="body">
-      <div class="sub">Kenapa Masalembo?</div>
-      <p class="lead">Koridor Jawa–Kalimantan–Sulawesi yang rawan kecelakaan kapal.</p>
-      <ul class="bullets"><li>13 September 2026: KMP Virgo Transport 8 tenggelam</li><li>243 orang di kapal, rute Surabaya–Banjarmasin</li><li>Tidak semua kapal memancarkan AIS</li><li>Radar merekam kapal malam hari dan menembus awan</li></ul>
+      <div class="sub">Why Masalembo?</div>
+      <p class="lead">An accident-prone Java–Kalimantan–Sulawesi corridor.</p>
+      <ul class="bullets"><li>13 September 2026: KMP Virgo Transport 8 sank</li><li>243 people aboard, Surabaya–Banjarmasin route</li><li>Not every ship transmits AIS</li><li>Radar records ships at night and through clouds</li></ul>
     </div>
-    <aside class="notes">Sumber: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. Akuisisi 10 dan 22 September mengapit tanggal kejadian. Tekankan: proyek mengukur trafik di koridor ini, bukan merekonstruksi kecelakaannya.</aside>
+    <aside class="notes">Sources: Fauzi (2026), Suara.com; Fatir (2026), ANTARA. The 10 and 22 September acquisitions bracket the accident date. Emphasise: the project measures traffic in this corridor, it does not reconstruct the accident.</aside>
   </section>
 
-  <section class="slide cover" data-title="Data dan AOI">
+  <section class="slide cover" data-title="Data and AOI">
     <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
-    <div class="cover-in"><h1>Data dan AOI</h1></div>
+    <div class="cover-in"><h1>Data and AOI</h1></div>
   </section>
 
-  <section class="slide frame" data-title="Datanya apa?">
-    <div class="head">Data dan AOI</div>
+  <section class="slide frame" data-title="What data?">
+    <div class="head">Data and AOI</div>
     <div class="body">
-      <div class="sub">Datanya apa?</div>
-      <p class="lead">Citra radar Sentinel-1 IW GRDH di koridor pelayaran Masalembo.</p>
-      <ul class="bullets"><li>12 akuisisi VV dan VH, Juli sampai Desember 2026</li><li>Satu citra tiap 12 hari, orbit yang sama</li><li>AOI 20 × 20 km, piksel 10 m, UTM zona 50S</li><li>Pusat AOI 114,5576 BT, 5,2161 LS</li></ul>
+      <div class="sub">What data?</div>
+      <p class="lead">Sentinel-1 IW GRDH radar images of the Masalembo shipping corridor.</p>
+      <ul class="bullets"><li>12 VV and VH acquisitions, July to December 2026</li><li>12-day repeat, same orbit</li><li>AOI 20 × 20 km, 10 m pixels, UTM zone 50S</li><li>AOI centre 114.5576 E, 5.2161 S</li></ul>
     </div>
   </section>
 
-  <section class="slide frame" data-title="AOI terpadat tanpa daratan">
-    <div class="head">AOI terpadat tanpa daratan</div>
+  <section class="slide frame" data-title="The densest AOI without land">
+    <div class="head">The densest AOI without land</div>
     <div class="body">
-      <div class="figure mat"><img src="img/aoi.jpg" alt="Penyaringan kandidat AOI"></div>
-      <p class="figcap">Overview 100 × 100 km (piksel 40 m, 9 tanggal), tiap kotak kandidat 20 × 20 km: usulan 2 punya 34 kandidat kapal dan 0% daratan; AOI awal di Pulau Masalembo hanya 18.</p>
+      <div class="figure mat"><img src="img/aoi.jpg" alt="AOI candidate screening"></div>
+      <p class="figcap">100 × 100 km overview (40 m pixels, 9 dates), each candidate box 20 × 20 km: proposal 2 has 34 ship candidates and 0% land; the initial AOI at Masalembo Island only 18.</p>
     </div>
-    <aside class="notes">Usulan 1 sedikit lebih padat (37) tetapi 5,8% daratan, jadi perlu masker pantai. Usulan 2 dipilih karena seluruhnya laut.</aside>
+    <aside class="notes">Proposal 1 is slightly denser (37) but has 5.8% land, so it would need a coastal mask. Proposal 2 was chosen because it is entirely sea.</aside>
   </section>
 
-  <section class="slide frame" data-title="Latar laut berubah hingga 10 dB">
-    <div class="head">Latar laut berubah hingga 10 dB</div>
+  <section class="slide frame" data-title="Sea background shifts by up to 10 dB">
+    <div class="head">Sea background shifts by up to 10 dB</div>
     <div class="body">
-      <div class="figure mat"><img src="img/quicklook.jpg" alt="Dua belas tanggal VV"></div>
-      <p class="figcap">Tiap panel satu AOI 20 × 20 km. Median laut VV −15,9 sampai −26,3 dB; ambang tetap −10 dB memberi 0–196 kandidat per tanggal, jadi ambang harus adaptif.</p>
+      <div class="figure mat"><img src="img/quicklook.jpg" alt="Twelve VV dates"></div>
+      <p class="figcap">Each panel is one 20 × 20 km AOI. VV sea median −15.9 to −26.3 dB; a fixed −10 dB threshold gives 0–196 candidates per date, so the threshold must adapt.</p>
     </div>
-    <aside class="notes">Ini alasan memakai CFAR. Tiga tanggal November–Desember sangat tenang dan dilaporkan terpisah.</aside>
+    <aside class="notes">This is why we use CFAR. Three November–December dates are very calm and reported separately.</aside>
   </section>
 
-  <section class="slide frame" data-title="Apa yang disiapkan?">
-    <div class="head">Prapemrosesan</div>
+  <section class="slide frame" data-title="What is prepared?">
+    <div class="head">Preprocessing</div>
     <div class="body">
-      <div class="sub">Apa yang disiapkan?</div>
-      <ul class="bullets"><li>Skala dB untuk tampilan, CFAR tetap pada nilai linear</li><li>Tepi 40 px dibuang karena cincin latar tidak lengkap</li><li>Tiga tanggal laut tenang ditandai (median VV &lt; −20 dB)</li><li>Lee 7×7 terbaik untuk tampilan, kontras hanya turun 1,0 dB</li><li>CFAR tetap pada citra asli agar statistik Gamma utuh</li></ul>
+      <div class="sub">What is prepared?</div>
+      <ul class="bullets"><li>dB scale for display, CFAR stays on linear values</li><li>40 px edge removed: background ring is incomplete there</li><li>Three calm sea dates flagged (VV median &lt; −20 dB)</li><li>Lee 7×7 is best for display, contrast drops only 1.0 dB</li><li>CFAR stays on the original image to keep Gamma statistics</li></ul>
     </div>
-    <aside class="notes">Median 7×7 memangkas kontras 10,4 dB dan menghapus kapal kecil. CFAR pada citra Lee menghasilkan 1.044 objek, bukan 30, karena piksel hasil filter tidak lagi mengikuti Gamma.</aside>
+    <aside class="notes">A 7×7 median cuts contrast by 10.4 dB and erases small ships. CFAR on the Lee image with its measured ENL gives 1,044 objects instead of 30, because filtered pixels no longer follow a Gamma distribution.</aside>
   </section>
 
-  <section class="slide cover" data-title="Metode Deteksi">
+  <section class="slide cover" data-title="Detection Method">
     <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
-    <div class="cover-in"><h1>Metode Deteksi</h1></div>
+    <div class="cover-in"><h1>Detection Method</h1></div>
   </section>
 
-  <section class="slide frame" data-title="Otsu meloloskan 60% piksel">
-    <div class="head">Otsu meloloskan 60% piksel</div>
+  <section class="slide frame" data-title="Otsu passes 60% of pixels">
+    <div class="head">Otsu passes 60% of pixels</div>
     <div class="body">
-      <div class="figure mat"><img src="img/otsu_cfar.jpg" alt="Otsu dan CFAR pada 2026-08-29"></div>
-      <p class="figcap">Tiap panel AOI penuh 20 × 20 km, 2026-08-29: Otsu memisahkan dua sisi distribusi laut; CFAR hanya menandai 274 piksel yang mengumpul pada kapal.</p>
+      <div class="figure mat"><img src="img/otsu_cfar.jpg" alt="Otsu and CFAR on 2026-08-29"></div>
+      <p class="figcap">Each panel is the full 20 × 20 km AOI, 2026-08-29: Otsu splits the two sides of the sea distribution; CFAR flags only 274 pixels, clustered on ships.</p>
     </div>
-    <aside class="notes">Kapal hanya sekitar 0,001% piksel, jadi histogram didominasi laut. Ambang Otsu jatuh 0,5–2,9 dB di bawah median laut.</aside>
+    <aside class="notes">Ships are only about 0.001% of pixels, so the sea dominates the histogram. The Otsu threshold falls 0.5–2.9 dB below the sea median.</aside>
   </section>
 
-  <section class="slide frame" data-title="Parameter CFAR">
-    <div class="head">Parameter CFAR</div>
+  <section class="slide frame" data-title="CFAR parameters">
+    <div class="head">CFAR parameters</div>
     <div class="body">
-      <table><thead><tr><th>Parameter</th><th>Nilai</th><th>Alasan</th></tr></thead><tbody><tr><td>Guard</td><td>21 px</td><td>Lebih besar dari diameter kapal p90 ≈ 10 px</td></tr><tr><td>Training</td><td>85 px</td><td>Sekitar 6.800 piksel latar, tetap lokal</td></tr><tr><td>Pfa</td><td>1e-6</td><td>Sekitar 4 alarm palsu per citra</td></tr><tr><td>ENL</td><td>3,7</td><td>ENL laut terukur pada citra asli</td></tr><tr><td>Piksel 0</td><td>NaN</td><td>Laut tenang: objek palsu 372 → 55</td></tr><tr><td>Morfologi</td><td>closing, ≥ 5 px</td><td>Satukan fragmen, buang speckle</td></tr></tbody></table>
+      <table><thead><tr><th>Parameter</th><th>Value</th><th>Reason</th></tr></thead><tbody><tr><td>Guard</td><td>21 px</td><td>Larger than the p90 ship diameter ≈ 10 px</td></tr><tr><td>Training</td><td>85 px</td><td>About 6,800 background pixels, still local</td></tr><tr><td>Pfa</td><td>1e-6</td><td>About 4 false alarm pixels per image</td></tr><tr><td>ENL</td><td>3.7</td><td>Sea ENL measured on the original image</td></tr><tr><td>0 pixels</td><td>NaN</td><td>Calm sea: false objects 372 → 55</td></tr><tr><td>Morphology</td><td>closing, ≥ 5 px</td><td>Join fragments, drop speckle</td></tr></tbody></table>
     </div>
-    <aside class="notes">Faktor ambang 5,59 atau 7,5 dB di atas latar. Jumlah objek di tanggal normal stabil dari Pfa 1e-8 sampai 1e-5 (30–35 objek). Closing memakai disk radius 1.</aside>
+    <aside class="notes">Threshold factor 5.59, or 7.5 dB above background. Object counts on normal dates are stable from Pfa 1e-8 to 1e-5 (30–35 objects). Closing uses a disk of radius 1.</aside>
   </section>
 
-  <section class="slide frame" data-title="Titik label jatuh pada objek CFAR">
-    <div class="head">Titik label jatuh pada objek CFAR</div>
+  <section class="slide frame" data-title="Label points fall on CFAR objects">
+    <div class="head">Label points fall on CFAR objects</div>
     <div class="body">
-      <div class="figure mat"><img src="img/labeling.jpg" alt="Tampilan pelabelan dan hasil CFAR pada potongan yang sama"></div>
-      <p class="figcap">Tiap potongan 81 × 81 px (810 m), dibuat setelah pelabelan untuk pengecekan: titik label (+) jatuh pada objek CFAR dan panjangnya terbaca.</p>
+      <div class="figure mat"><img src="img/labeling.jpg" alt="Labelling view and CFAR result on the same chips"></div>
+      <p class="figcap">Each chip is 81 × 81 px (810 m), made after labelling as a check: label points (+) fall on CFAR objects and their length is readable.</p>
     </div>
-    <aside class="notes">Gambar ini pengecekan setelah pelabelan selesai. Saat melabel, tiap tanggal dipindai per petak 4 × 4 km (25 petak) tanpa melihat keluaran CFAR, jadi label tidak bias ke detektor.</aside>
+    <aside class="notes">This figure is a check made after labelling. During labelling, every date was scanned in 4 × 4 km tiles (25 tiles) without seeing CFAR output, so the labels are not biased towards the detector.</aside>
   </section>
 
-  <section class="slide frame" data-title="Labelnya bisa dipercaya?">
-    <div class="head">Kebenaran Dasar</div>
+  <section class="slide frame" data-title="Can we trust the labels?">
+    <div class="head">Ground Truth</div>
     <div class="body">
-      <div class="sub">Labelnya bisa dipercaya?</div>
-      <ul class="bullets"><li>Dilabel per petak 4 × 4 km tanpa melihat detektor</li><li>295 titik: 34 kapal dan 261 bukan kapal</li><li>Set pengembangan: 6 tanggal pertama</li><li>Set uji: 6 tanggal, dilabel setelah pipeline dibekukan</li><li>Kesepakatan dengan dua pemeriksa buta 0,88 dan 0,85</li></ul>
+      <div class="sub">Can we trust the labels?</div>
+      <ul class="bullets"><li>Labelled in 4 × 4 km tiles without seeing the detector</li><li>295 points: 34 ships and 261 non-ships</li><li>Development set: the first 6 labelled dates</li><li>Test set: 6 dates, labelled after the pipeline was frozen</li><li>Agreement with two blind reviewers: 0.88 and 0.85</li></ul>
     </div>
-    <aside class="notes">Athif menandai 26 kapal, semuanya sama dengan label utama (0,88). Terra menandai 25 kapal, semuanya cocok (0,85); kapal yang dilewatkannya sebagian besar kapal kedua dari pasangan berdekatan. Tidak ada kapal yang dilabel bukan kapal oleh pelabel lain.</aside>
+    <aside class="notes">Athif marked 26 ships, all matching the main labels (0.88). Terra marked 25 ships, all matching (0.85); most of the ships Terra missed are the second ship of a close pair. No ship was labelled as a non-ship by another labeller.</aside>
   </section>
 
-  <section class="slide frame" data-title="CFAR + morfologi masih menyisakan 59 alarm palsu">
-    <div class="head">Konfirmasi VH</div>
+  <section class="slide frame" data-title="CFAR + morphology still leaves 59 false alarms">
+    <div class="head">VH Confirmation</div>
     <div class="body">
-      <div class="statement">CFAR + morfologi masih<br>menyisakan 59 alarm palsu</div>
+      <div class="statement">CFAR + morphology still<br>leaves 59 false alarms</div>
     </div>
-    <aside class="notes">Setelah morfologi, recall 0,97 tetapi precision hanya 0,35. Slide berikut: cara membuangnya.</aside>
+    <aside class="notes">After morphology, recall is 0.97 but precision only 0.35. Next slide: how to remove them.</aside>
   </section>
 
-  <section class="slide frame" data-title="VH membuang 57 dari 59 alarm palsu">
-    <div class="head">VH membuang 57 dari 59 alarm palsu</div>
+  <section class="slide frame" data-title="VH removes 57 of 59 false alarms">
+    <div class="head">VH removes 57 of 59 false alarms</div>
     <div class="body">
-      <div class="figure mat"><img src="img/vh.jpg" alt="Kontras VV terhadap VH"></div>
-      <p class="figcap">Kontras VH (AUC 0,975) memisahkan kapal dari alarm palsu; ambang 7,48 dB diambil dari teori CFAR, bukan dari label.</p>
+      <div class="figure mat"><img src="img/vh.jpg" alt="VV contrast against VH"></div>
+      <p class="figcap">VH contrast (AUC 0.975) separates ships from false alarms; the 7.48 dB threshold comes from CFAR theory, not from the labels.</p>
     </div>
-    <aside class="notes">Dasar fisis: baja kapal mendepolarisasi, laut tidak. Biayanya 3 kapal ber-VH lemah ikut tertolak.</aside>
+    <aside class="notes">Physical basis: ship steel depolarises, the sea does not. The cost: 3 ships with weak VH are rejected too.</aside>
   </section>
 
-  <section class="slide cover" data-title="Hasil">
+  <section class="slide cover" data-title="Results">
     <svg class="diag" viewBox="0 0 1280 720" aria-hidden="true"><line x1="0" y1="154" x2="1280" y2="10"/><line x1="0" y1="714" x2="1280" y2="572"/></svg>
-    <div class="cover-in"><h1>Hasil</h1></div>
+    <div class="cover-in"><h1>Results</h1></div>
   </section>
 
-  <section class="slide frame" data-title="F1 naik dari 0,52 ke 0,91">
-    <div class="head">F1 naik dari 0,52 ke 0,91</div>
+  <section class="slide frame" data-title="F1 rises from 0.52 to 0.91">
+    <div class="head">F1 rises from 0.52 to 0.91</div>
     <div class="body">
-      <table><thead><tr><th>Tahap</th><th>Deteksi</th><th>TP</th><th>FP</th><th>FN</th><th>P</th><th>R</th><th>F1</th></tr></thead><tbody><tr><td>Otsu</td><td>105.275</td><td>9</td><td>105.266</td><td>24</td><td>0,00</td><td>0,27</td><td>0,00</td></tr><tr><td>CFAR mentah</td><td>1.592</td><td>33</td><td>1.558</td><td>0</td><td>0,02</td><td>1,00</td><td>0,04</td></tr><tr><td>+ morfologi</td><td>92</td><td>32</td><td>59</td><td>1</td><td>0,35</td><td>0,97</td><td>0,52</td></tr><tr><td>+ konfirmasi VH</td><td>32</td><td>29</td><td>2</td><td>4</td><td>0,94</td><td>0,88</td><td>0,91</td></tr></tbody></table>
+      <table><thead><tr><th>Stage</th><th>Detections</th><th>TP</th><th>FP</th><th>FN</th><th>P</th><th>R</th><th>F1</th></tr></thead><tbody><tr><td>Otsu</td><td>105,275</td><td>9</td><td>105,266</td><td>24</td><td>0.00</td><td>0.27</td><td>0.00</td></tr><tr><td>Raw CFAR</td><td>1,592</td><td>33</td><td>1,558</td><td>0</td><td>0.02</td><td>1.00</td><td>0.04</td></tr><tr><td>+ morphology</td><td>92</td><td>32</td><td>59</td><td>1</td><td>0.35</td><td>0.97</td><td>0.52</td></tr><tr><td>+ VH confirmation</td><td>32</td><td>29</td><td>2</td><td>4</td><td>0.94</td><td>0.88</td><td>0.91</td></tr></tbody></table>
     </div>
-    <aside class="notes">Evaluasi per objek pada 12 tanggal: titik label dan centroid dipasangkan satu-satu dalam 100 m. F1 stabil untuk toleransi 100 m ke atas. P = precision, R = recall.</aside>
+    <aside class="notes">Per-object evaluation on 12 dates: label points and centroids are paired one-to-one within 100 m. F1 is stable for tolerances of 100 m and above. P = precision, R = recall.</aside>
   </section>
 
-  <section class="slide frame" data-title="Hanya cocok di data pengembangan?">
-    <div class="head">Set Uji</div>
+  <section class="slide frame" data-title="Does it only fit the development data?">
+    <div class="head">Test Set</div>
     <div class="body">
-      <div class="sub">Hanya cocok di data pengembangan?</div>
-      <p class="lead">Tidak: F1 0,89 di set pengembangan, 0,95 di set uji.</p>
-      <ul class="bullets"><li>Sisa kesalahan: 2 alarm palsu, 4 kapal terlewat</li><li>3 kapal terlewat ber-VH lemah di laut tenang</li><li>1 kapal kecil tertutup kapal terang di dekatnya</li></ul>
+      <div class="sub">Does it only fit the development data?</div>
+      <p class="lead">No: F1 0.89 on the development set, 0.95 on the test set.</p>
+      <ul class="bullets"><li>Remaining errors: 2 false alarms, 4 missed ships</li><li>3 ships with weak VH rejected by VH confirmation</li><li>1 small ship masked by a bright ship nearby</li></ul>
     </div>
-    <aside class="notes">Set uji kecil (9 kapal), jadi ketidakpastiannya besar, tetapi tidak ada tanda pipeline hanya cocok untuk tanggal pengembangan.</aside>
+    <aside class="notes">The test set is small (9 ships), so uncertainty is large, but there is no sign that the pipeline only fits the development dates.</aside>
   </section>
 
-  <section class="slide frame" data-title="Kapal kecil tertutup kapal terang">
-    <div class="head">Kapal kecil tertutup kapal terang</div>
+  <section class="slide frame" data-title="Small ship masked by a bright ship">
+    <div class="head">Small ship masked by a bright ship</div>
     <div class="body">
-      <div class="figure mat"><img src="img/failure.jpg" alt="Diagnosis target masking"></div>
-      <p class="figcap">Potongan 120 × 120 px (1,2 km), 2026-12-03: latar cincin CFAR naik dari −25,6 ke −10,9 dB, hanya 3 piksel lolos (batas 5 px); dengan censoring objek terang 32 piksel lolos.</p>
+      <div class="figure mat"><img src="img/failure.jpg" alt="Target masking diagnosis"></div>
+      <p class="figcap">120 × 120 px chip (1.2 km), 2026-12-03: the CFAR ring background rises from −25.6 to −10.9 dB, only 3 pixels pass (limit 5 px); with the bright object censored, 32 pixels pass.</p>
     </div>
-    <aside class="notes">Target masking. Censoring dicatat sebagai usulan perbaikan, tidak dimasukkan ke pipeline final.</aside>
+    <aside class="notes">Target masking. Censoring is noted as a proposed improvement and is not part of the final pipeline.</aside>
   </section>
 
-  <section class="slide frame" data-title="ML tidak mengalahkan satu ambang VH">
-    <div class="head">ML tidak mengalahkan satu ambang VH</div>
+  <section class="slide frame" data-title="ML does not beat a single VH threshold">
+    <div class="head">ML does not beat a single VH threshold</div>
     <div class="body">
-      <div class="figure mat"><img src="img/ml.jpg" alt="Perbandingan aturan VH dan model ML"></div>
-      <p class="figcap">Leave-one-date-out di set pengembangan dan sekali di set uji. Regresi logistik identik dengan aturan VH; random forest F1 0,82. Accuracy 0,93 dan 0,95; random forest 0,88 dan 0,95.</p>
+      <div class="figure mat"><img src="img/ml.jpg" alt="Comparison of the VH rule and ML models"></div>
+      <p class="figcap">Leave-one-date-out on the development set and once on the test set. Logistic regression is identical to the VH rule; random forest F1 0.82. Accuracy 0.93 and 0.95; random forest 0.88 and 0.95.</p>
     </div>
-    <aside class="notes">Aturan VH dipertahankan: sama akurat, lebih sederhana, dan bisa dijelaskan secara fisis.</aside>
+    <aside class="notes">The VH rule stays: equally accurate, simpler, and physically explainable.</aside>
   </section>
 
-  <section class="slide frame" data-title="32 kapal dalam 12 akuisisi">
-    <div class="head">32 kapal dalam 12 akuisisi</div>
+  <section class="slide frame" data-title="32 ships in 12 acquisitions">
+    <div class="head">32 ships in 12 acquisitions</div>
     <div class="body">
-      <div class="figure mat"><img src="img/peta.jpg" alt="Peta akhir trafik kapal"></div>
-      <p class="figcap">AOI 20 × 20 km, area analisis 19,2 × 19,2 km: rata-rata 2,7 kapal per akuisisi (0–8), median panjang pantulan 121 m, 0,72 deteksi per 100 km² per akuisisi.</p>
+      <div class="figure mat"><img src="img/peta.jpg" alt="Final ship traffic map"></div>
+      <p class="figcap">AOI 20 × 20 km, analysis area 19.2 × 19.2 km: mean 2.7 ships per acquisition (0–8), median return length 121 m, 0.72 detections per 100 km² per acquisition.</p>
     </div>
-    <aside class="notes">Titik panas di timur laut dan timur AOI. Jumlah kapal terlalu kecil untuk menyimpulkan jalur tetap.</aside>
+    <aside class="notes">Hot spots in the north-east and east of the AOI. There are too few ships to infer a fixed lane.</aside>
   </section>
 
-  <section class="slide frame" data-title="Jadi apa hasilnya?">
-    <div class="head">Kesimpulan</div>
+  <section class="slide frame" data-title="So what did we find?">
+    <div class="head">Conclusions</div>
     <div class="body">
-      <div class="sub">Jadi apa hasilnya?</div>
-      <ul class="bullets"><li>F1 0,91 pada 12 tanggal, 0,95 pada set uji</li><li>Konfirmasi VH langkah paling menentukan</li><li>ML tidak lebih baik dari aturan berbasis fisika</li><li>Keterbatasan: 33 kapal berlabel, tanpa data AIS</li><li>Perbaikan: censoring objek terang di cincin latar</li></ul>
+      <div class="sub">So what did we find?</div>
+      <ul class="bullets"><li>F1 0.91 on 12 dates, 0.95 on the test set</li><li>VH confirmation is the most decisive step</li><li>ML is no better than the physics-based rule</li><li>Limitations: 33 labelled ships, no AIS data</li><li>Improvement: censor bright objects in the background ring</li></ul>
     </div>
   </section>
 
-  <section class="slide frame" data-title="Ada pertanyaan?">
-    <div class="end">Ada pertanyaan?</div>
+  <section class="slide frame" data-title="Any questions?">
+    <div class="end">Any questions?</div>
   </section>
 
-  <section class="slide frame" data-title="Terima kasih">
-    <div class="end">Terima kasih</div>
+  <section class="slide frame" data-title="Thank you">
+    <div class="end">Thank you</div>
   </section>
 
 </main>
 </div>
 
-<div class="hint">← → navigasi · F layar penuh · O ringkasan</div>
+<div class="hint">← → navigate · F full screen · O overview</div>
 <div class="overview" id="overview" aria-label="Slide overview"></div>
 
 <script>

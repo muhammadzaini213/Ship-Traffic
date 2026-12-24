@@ -1,9 +1,9 @@
 model,evaluasi,TP,FP,FN,precision,recall,F1
-Aturan VH (pipeline utama),LODO pengembangan,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
-Aturan VH (pipeline utama),set uji,9,1,0,0.9,1.0,0.9473684210526316
-"Regresi logistik, 2 fitur",LODO pengembangan,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
-"Regresi logistik, 2 fitur",set uji,9,1,0,0.9,1.0,0.9473684210526316
-"Regresi logistik, semua fitur",LODO pengembangan,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
-"Regresi logistik, semua fitur",set uji,9,1,0,0.9,1.0,0.9473684210526316
-"Random forest, semua fitur",LODO pengembangan,20,5,4,0.8,0.8333333333333334,0.816326530612245
-"Random forest, semua fitur",set uji,9,1,0,0.9,1.0,0.9473684210526316
+VH rule (main pipeline),LODO development,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
+VH rule (main pipeline),test set,9,1,0,0.9,1.0,0.9473684210526316
+"Logistic regression, 2 features",LODO development,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
+"Logistic regression, 2 features",test set,9,1,0,0.9,1.0,0.9473684210526316
+"Logistic regression, all features",LODO development,20,1,4,0.9523809523809523,0.8333333333333334,0.888888888888889
+"Logistic regression, all features",test set,9,1,0,0.9,1.0,0.9473684210526316
+"Random forest, all features",LODO development,20,5,4,0.8,0.8333333333333334,0.816326530612245
+"Random forest, all features",test set,9,1,0,0.9,1.0,0.9473684210526316
